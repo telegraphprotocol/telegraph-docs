@@ -26,6 +26,7 @@
 * [YAML Configuration](miners/yaml-config.md)
 * [Validation API](miners/validation-api.md)
 * [Registering as a Miner](miners/miner-registration.md)
+* [Disqualified for an Intent?](miners/requalify-miner.md)
 
 ## Building an Evaluator Adapter
 

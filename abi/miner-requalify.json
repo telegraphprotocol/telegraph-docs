@@ -1,0 +1,128 @@
+{
+  "chain": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "address": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+  "note": "Call the Diamond address. Never call a facet directly. Docs: https://anjoman.ai/docs/miners/requalify-miner",
+  "abi": [
+    {
+      "type": "function",
+      "name": "requalifyMiner",
+      "inputs": [
+        {
+          "name": "registrationId",
+          "type": "uint256"
+        },
+        {
+          "name": "intent",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "updateMiner",
+      "inputs": [
+        {
+          "name": "oldRegistrationId",
+          "type": "uint256"
+        },
+        {
+          "name": "yamlUrl",
+          "type": "string"
+        },
+        {
+          "name": "yamlHash",
+          "type": "bytes32"
+        },
+        {
+          "name": "feeAddress",
+          "type": "address"
+        },
+        {
+          "name": "minPriceUsdc",
+          "type": "uint256"
+        },
+        {
+          "name": "supportedIntents",
+          "type": "string[]"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "newRegistrationId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
+      "name": "getMiner",
+      "inputs": [
+        {
+          "name": "registrationId",
+          "type": "uint256"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "miner",
+          "type": "address"
+        },
+        {
+          "name": "yamlUrl",
+          "type": "string"
+        },
+        {
+          "name": "yamlHash",
+          "type": "bytes32"
+        },
+        {
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "name": "intentId",
+          "type": "bytes32"
+        },
+        {
+          "name": "feeAddress",
+          "type": "address"
+        },
+        {
+          "name": "minPriceUsdc",
+          "type": "uint256"
+        },
+        {
+          "name": "supportedIntents",
+          "type": "string[]"
+        }
+      ],
+      "stateMutability": "view"
+    },
+    {
+      "type": "event",
+      "name": "MinerRequalified",
+      "inputs": [
+        {
+          "name": "registrationId",
+          "type": "uint256",
+          "indexed": true
+        },
+        {
+          "name": "miner",
+          "type": "address",
+          "indexed": true
+        },
+        {
+          "name": "intent",
+          "type": "string",
+          "indexed": false
+        }
+      ],
+      "anonymous": false
+    }
+  ]
+}
