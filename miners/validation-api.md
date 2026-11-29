@@ -189,6 +189,9 @@ What each outcome tells you:
 | `success: false`, `server error: HTTP 5xx` | Your upstream is broken or overloaded. Registering now means being routed traffic you can't serve. |
 | `success: false`, `status: 0`, `request failed: ...` | The node never got a response — DNS, TLS, firewall, or a `localhost` address that means nothing to a remote node. `status: 0` means no HTTP exchange happened at all. |
 
+> [!WARNING]
+> **The sandbox passes a `4xx`. Epoch scoring does not.** Once you are live, a `400`, `404` or `422` to a scoring question counts as no answer. No usable answer in 2 epochs in a row disqualifies your miner for that intent. See [Disqualified for an Intent?](requalify-miner.md).
+
 A failed endpoint is also copied into the top-level `errors` array, prefixed
 with its method and path, so a script can report everything from one field:
 
@@ -325,3 +328,4 @@ check, proxied.
 
 - **[YAML Configuration](yaml-config.md)** — the field reference for what you're validating.
 - **[Registering as a Miner](miner-registration.md)** — once it comes back clean.
+- **[Disqualified for an Intent?](requalify-miner.md)** — if a live miner stops answering an intent.
