@@ -276,6 +276,8 @@ Re-registering your own slug is never a clash. A rejected registration stops hol
 
 After activation, participation depends on scoring eligibility and current routing. Registration does not guarantee a grace allocation or reserved traffic share.
 
+Answer every scoring question. A miner with no usable answer for an intent in 2 epochs in a row (a timeout, or any non-2xx status such as `404`) is **disqualified** for that intent. It stays out until you fix it and lift it. See [Disqualified for an Intent?](requalify-miner.md).
+
 ## Updating your miner
 
 Use `updateMiner` to change your YAML, floor price, fee address or intents in **one transaction**. Update the hosted YAML first, then:
@@ -295,6 +297,7 @@ What happens:
 - The bond moves with it. More intents take only the difference in test USDC, and fewer release the extra. If your bond holds less than your intents now cost (for example, you registered before the bond existed), the update takes the shortfall. Approve the Diamond for it first. See [What the bond costs](#what-the-bond-costs).
 - The same intent rule applies. If any intent in the new list is not canonical, or is a prefix, the whole update reverts and your original registration is untouched.
 - Only the address that registered a miner can update or deregister it. There is no admin override.
+- An update from the same wallet that keeps the same slug lifts any disqualification, for every intent the new registration declares, once it is live. See [Disqualified for an Intent?](requalify-miner.md#option-2-updateminer).
 
 ### Installing or rotating your API key
 
@@ -380,5 +383,6 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 | Not in `/api/miners` | Registration rejected, or the node hasn't seen the event yet (it trails the chain by about 10 to 15 minutes) | `curl -s <node>/api/miners/<registrationId>`. `miner registration not found` means the node has not seen it yet; a `rejected` status means the YAML failed |
 | `MinerRegistryFacet: below min floor` | `minPriceUsdc` is below `10000` ($0.01) | Use `10000` or more |
 | Active but receiving no traffic | Check scoring eligibility, current ranking and routing status | Inspect the intent ranking, failures and latency; activation does not guarantee traffic |
+| `/miner-status` shows `disqualified` for an intent | No usable answer for that intent in 2 epochs in a row | Fix the miner, then [get back in](requalify-miner.md) with `requalifyMiner` |
 | Upstream returns 401, or requests fail naming a credential | No API key installed for the slug | See [API keys](#installing-or-rotating-your-api-key). Register first |
 | Registration rejected over slug or `id` | Another wallet holds that identity | See [Identity rejections](#identity-rejections) |

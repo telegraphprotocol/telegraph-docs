@@ -79,6 +79,8 @@ Validators run spot checks continuously throughout each epoch, on average about 
 
 A revoked miner cannot receive new traffic until the next epoch tournament re-scores them. Maintaining consistent response quality is critical to income stability.
 
+**Disqualification lasts longer.** A miner with no usable answer to an intent's epoch scoring question in 2 epochs in a row (a timeout, or any non-2xx status such as `404`) is disqualified for that intent. It is not asked, ranked or routed for that intent until its owner fixes it and lifts it on chain. See [Disqualified for an Intent?](requalify-miner.md).
+
 ## What You Need to Become a Miner
 
 | Requirement | Detail |
@@ -101,3 +103,4 @@ The live miner set changes as operators register and deregister on-chain, so the
 
 - **[YAML Configuration](yaml-config.md)** — how to write your miner's configuration file.
 - **[Registering as a Miner](miner-registration.md)** — how to register on-chain and go live.
+- **[Disqualified for an Intent?](requalify-miner.md)** — how to check your status and get back in.

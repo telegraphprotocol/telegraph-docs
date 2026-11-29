@@ -169,6 +169,7 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Internal Audit Fee | 2% of epoch Validator emission pool |
 | Spot check frequency | About once per Intent per hour on average (node default; a node operator can change it with `SPOT_CHECK_INTERVAL_SECONDS`) |
 | Routing revocation trigger | Consecutive failed spot checks (no response or an empty answer) |
+| Miner disqualification (per intent) | No usable answer to epoch scoring in 2 epochs in a row (timeout, connection error or any non-2xx status). Lasts until the owner calls `requalifyMiner` or sends an `updateMiner` ([how](../miners/requalify-miner.md)) |
 | Category A ejection (continuous offline) | 7 days unbroken |
 | Category A ejection (rolling missed) | >50% of rounds in 7 days |
 | Category B fraud slash | 20% of stake → Treasury (permanent ban) |
