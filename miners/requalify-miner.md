@@ -122,6 +122,19 @@ requalifyMiner(uint256 registrationId, string intent)
 > [!WARNING]
 > **Send it to the Diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`.** The function lives in the facet `0x49C208B5FB1c4D9C08F0F98a9547C45D7027e956`, but never call the facet itself. It has no miner data and always reverts `not the owner`.
 
+### With Etherscan (no code)
+
+1. Open the Diamond's [Write as Proxy tab on Sepolia Etherscan](https://sepolia.etherscan.io/address/0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b#writeProxyContract).
+2. Click **Connect to Web3**. Connect the wallet that owns the registration, on Sepolia.
+3. Find `requalifyMiner` in the list.
+4. Enter `registrationId` (your active id from [Step 3](#step-3-find-your-registration-id)) and `intent`, the exact declared string, for example `LIVE_PORT_CONGESTION_GENERAL`.
+5. Click **Write** and confirm in your wallet. Do this once per intent.
+
+If Etherscan or your wallet says the transaction will fail, do not send it. Look up the reason in [Revert messages](#revert-messages).
+
+> [!WARNING]
+> **Always use the Diamond's Write as Proxy tab.** Do not open the page of the facet (`0x49C208B5FB1c4D9C08F0F98a9547C45D7027e956`) or of the implementation that Etherscan shows for the proxy (`0x55AD34542b7e924e34fD30b2663151343B40741c`). That implementation only lists the functions. A call sent to either address never reaches your registration.
+
 ### With cast
 
 ```bash
@@ -286,6 +299,8 @@ cast send "$DIAMOND" \
 
 The transaction emits `MinerUpdated(oldRegistrationId, newRegistrationId, miner)`. The full update guide is in [Updating your miner](miner-registration.md#updating-your-miner).
 
+`updateMiner` is also on the Diamond's [Write as Proxy tab](https://sepolia.etherscan.io/address/0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b#writeProxyContract), with the same warning as [above](#with-etherscan-no-code). Enter `supportedIntents` as a list, for example `["LIVE_PORT_CONGESTION_GENERAL"]`.
+
 ## Step 4: Check that it worked
 
 The node reads the chain about 10 to 15 minutes behind the newest block. So wait about 15 minutes, then check again:
@@ -325,10 +340,6 @@ Still `disqualified` after 30 minutes?
 | `ERC20: transfer amount exceeds balance` | The wallet holds less test USDC than the extra bond | Get test USDC ([Getting test tokens](../protocol/addresses-and-params.md#getting-test-tokens)) |
 
 `unsupported intent`, `a prefix is not an intent`, `duplicate intent` and `below min floor` mean the same as at registration. See [Pick your intents](miner-registration.md#step-1-pick-your-intents).
-
-## Etherscan
-
-The Diamond's page on Etherscan does not list `requalifyMiner` yet. A fix is in progress. Until then, use cast, ethers, viem, or the ABI below with any wallet tool.
 
 ## ABI for scripts and AI agents
 
