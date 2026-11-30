@@ -1,5 +1,5 @@
 ---
-description: Nodes check miners per intent in two ways. Validation asks a new miner a few questions for each intent. Disqualification removes a live miner from an intent after 2 epochs without a usable answer.
+description: Nodes check miners per intent in two ways. Validation asks a new miner a few questions for each intent. Disqualification removes a live miner from an intent after 2 epochs in which it could not be reached.
 ---
 
 # Miner Validation and Disqualification
@@ -9,13 +9,13 @@ Nodes check your miner in two separate ways. Both work **per intent**: each inte
 | | Miner validation | Epoch disqualification |
 |---|---|---|
 | When | Once, after a new registration | Every epoch, while your miner is live |
-| What it checks | Your answers to 5 questions for each intent, graded for quality | Whether you give a usable answer at all |
-| What a failure does | When enforced: the registration is rejected. On the main node today: recorded only | The miner is not asked, ranked or routed for that intent |
+| What it checks | Your answers to 5 questions for each intent, graded for quality | Whether your miner can be reached at all |
+| What a failure does | The registration is rejected (when the node enforces it, as the main node does) | The miner is not asked, ranked or routed for that intent |
 | Where to see it | `GET /api/miners/{registration_id}/validation` | `GET /miner-status?miner=<slug>` |
 | How to get back | Fix the miner, then send `updateMiner` | Fix the miner, then call `requalifyMiner` or send `updateMiner` |
 
 > [!IMPORTANT]
-> **On the main node (`devnode.telegraphprotocol.com`), validation is currently recorded only.** It runs in `shadow` mode: a new miner goes live at once, and its results are stored and shown. When validation is enforced, a miner that fails an intent is rejected. Epoch disqualification is already enforced. The `mode` field of the [validation API](#check-your-result) shows which mode a node runs.
+> **On the main node (`devnode.telegraphprotocol.com`), validation is enforced.** A new miner stays `pending` until every intent it declares passes, and a miner that fails an intent is rejected. An `updateMiner` of a live miner goes live at once; its results are recorded only. Epoch disqualification is enforced too. The `mode` field of the [validation API](#check-your-result) shows which mode a node runs.
 
 ## Part 1: Validation at registration
 
@@ -67,8 +67,8 @@ The node waits up to **90 seconds** for each answer. After a connection error or
 
 | Mode | A new registration | A failed intent |
 |---|---|---|
-| `enforce` (the node software's default) | Stays `pending` until every intent passes. It is not routed meanwhile, and it is not listed in `/api/miners`. Anjoman shows it as "Pending evaluation" | The registration becomes `rejected` |
-| `shadow` (**the main node today**) | Goes live at once | Recorded and shown only. Routing does not change |
+| `enforce` (the default, and **the main node**) | Stays `pending` until every intent passes. It is not routed meanwhile, and it is not listed in `/api/miners`. Anjoman shows it as "Pending evaluation" | The registration becomes `rejected` |
+| `shadow` | Goes live at once | Recorded and shown only. Routing does not change |
 | `off` | Goes live at once | Nothing is asked or graded |
 
 ### Check your result
@@ -86,7 +86,7 @@ The answer has one row per declared intent:
   "registration_id": 812,
   "slug": "fx-oracle",
   "activation_status": "active",
-  "mode": "shadow",
+  "mode": "enforce",
   "intents": [
     { "intent_id": "FX_NOW_EUR", "state": "rejected", "basis": "graded",
       "asked": 5, "answered": 5, "graded": 5, "passed": 1,
@@ -98,7 +98,7 @@ The answer has one row per declared intent:
 }
 ```
 
-Here `FX_NOW_EUR` failed, but the miner is still routed for it, because the node runs `shadow`. With `enforce`, this registration would have been rejected.
+Here `FX_NOW_EUR` failed. With `enforce`, this registration is rejected. On a node that runs `shadow`, the miner would still be routed for it.
 
 | `state` | What it means |
 |---|---|
@@ -125,7 +125,7 @@ Here `FX_NOW_EUR` failed, but the miner is still routed for it, because the node
 
 1. Read `reason`, and fix the cause. See [What to fix first](#what-to-fix-first).
 2. **With `enforce`:** the registration is rejected. Send `updateMiner` with the fixed YAML, or without the intent you cannot serve. The new registration is validated again. See [Updating your miner](miner-registration.md#updating-your-miner).
-3. **With `shadow` (the main node today):** your miner is live, so nothing blocks you. But the same problem usually shows up in epoch scoring, where it can get you disqualified. Fix it now.
+3. **With `shadow`:** your miner is live, so nothing blocks you. But the same problem usually shows up in epoch scoring, where it can get you disqualified. Fix it now.
 
 `requalifyMiner` does not help a rejected registration. It only lifts a disqualification.
 
@@ -133,7 +133,7 @@ Here `FX_NOW_EUR` failed, but the miner is still routed for it, because the node
 
 Every epoch (3 hours on the testnet), the node asks each live miner a scoring question for each intent it declares.
 
-- **No usable answer in 2 epochs in a row disqualifies the miner for that intent.** No usable answer means a timeout, a connection error, or any HTTP status that is not 2xx, `4xx` included.
+- **Not being reachable in 2 epochs in a row disqualifies the miner for that intent.** That means a timeout or `408`, a lost or refused connection, or a `5xx`. A `4xx` scores 0 for that question but does not count.
 - A disqualified miner is not asked, ranked or routed for that intent. Your other intents are not affected.
 - A new epoch or a node restart does not lift it.
 - If the node reaches no miner at all for a question, it checks its own internet connection. If that check fails too, the problem is on the node's side, and nobody's count goes up.
@@ -145,13 +145,13 @@ Every epoch (3 hours on the testnet), the node asks each live miner a scoring qu
 
 - **Validation** runs once, when a new miner registers. When enforced, it rejects the whole registration. You fix it with `updateMiner`.
 - **Disqualification** can happen at any time while you are live. It removes you from one intent only. You fix it with `requalifyMiner` or `updateMiner`.
-- Validation grades how good your answers are. Disqualification only looks at whether you answered at all: an empty or malformed `200` scores 0 in that epoch, but it does not count toward disqualification.
+- Validation grades how good your answers are. Disqualification only looks at whether your miner could be reached: a `4xx`, an empty or malformed `200`, and a `200` with only null fields score 0 in that epoch, but they do not count toward disqualification.
 
 ## What to fix first
 
 ### `404` (or another `4xx`) for inputs you don't cover
 
-Both checks count a `4xx` as no answer. The node can ask for any input the intent allows, for example any port for a port intent. In validation, 3 unanswered questions out of 5 fail the intent. In epoch scoring, 2 such epochs in a row disqualify you.
+The node can ask for any input the intent allows, for example any port for a port intent. Validation counts a `4xx` as no answer: 3 unanswered questions out of 5 fail the intent. Epoch scoring scores a `4xx` 0 for that question and ranks you last for it, but does not disqualify you.
 
 - If you declare an intent, answer every input it allows.
 - If you cannot, remove the intent with `updateMiner`. `supportedIntents` replaces your whole list.
@@ -167,7 +167,7 @@ Both checks count a `4xx` as no answer. The node can ask for any input the inten
 
 - For deterministic and hybrid intents, the node reads each field the intent is scored on from your answer. Return those fields, with the names and units in the intent's spec (`GET /engine/v1/intents/{intent}`), or declare an [`intent_mapping`](yaml-config.md#intent-mapping-optional).
 - A wrong value fails the question. An answer with no readable value is left out, and if no answer has one, the intent fails.
-- An empty body, an empty JSON value, or a body with only an `error` is not an answer.
+- An empty body, an empty JSON value, a JSON body whose fields are all null, or a body with only an `error` is not an answer.
 - Read `warnings` in `GET /api/miners/{registration_id}`. A line that starts with `not eligible for <INTENT>` means the node will not route or score you for that intent until you fix your YAML.
 
 ## Next Steps

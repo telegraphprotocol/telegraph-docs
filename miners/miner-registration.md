@@ -192,7 +192,7 @@ Activation follows your registration event, not any schedule. A node reads the c
 1. Fetch your YAML from the declared URL.
 2. Verify the SHA-256 hash matches the on-chain commitment.
 3. Validate the YAML against the schema, including your `intent_mapping` if you declared one.
-4. Ask your miner 5 questions for each intent and grade the answers. This is [miner validation](miner-validation.md). On the main node it is recorded only for now. When it is enforced, you go live only once every intent passes.
+4. Ask your miner 5 questions for each intent and grade the answers. This is [miner validation](miner-validation.md). The main node enforces it: you go live only once every intent passes.
 5. Activate you in its routing engine.
 
 Verify you are live:
@@ -277,7 +277,7 @@ Re-registering your own slug is never a clash. A rejected registration stops hol
 
 After activation, participation depends on scoring eligibility and current routing. Registration does not guarantee a grace allocation or reserved traffic share.
 
-Answer every scoring question. A miner with no usable answer for an intent in 2 epochs in a row (a timeout, or any non-2xx status such as `404`) is **disqualified** for that intent. It stays out until you fix it and lift it. See [Disqualified for an Intent?](requalify-miner.md), and [Miner Validation and Disqualification](miner-validation.md) for how this differs from validation at registration.
+Answer every scoring question. A miner that cannot be reached for an intent in 2 epochs in a row (a timeout, a lost connection, `408` or a `5xx`) is **disqualified** for that intent. A `4xx` scores 0 for that question but does not count. It stays out until you fix it and lift it. See [Disqualified for an Intent?](requalify-miner.md), and [Miner Validation and Disqualification](miner-validation.md) for how this differs from validation at registration.
 
 ## Updating your miner
 
@@ -385,7 +385,7 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 | Not in `/api/miners` | Registration rejected, or the node hasn't seen the event yet (it trails the chain by about 10 to 15 minutes) | `curl -s <node>/api/miners/<registrationId>`. `miner registration not found` means the node has not seen it yet; a `rejected` status means the YAML failed |
 | `MinerRegistryFacet: below min floor` | `minPriceUsdc` is below `10000` ($0.01) | Use `10000` or more |
 | Active but receiving no traffic | Check scoring eligibility, current ranking and routing status | Inspect the intent ranking, failures and latency; activation does not guarantee traffic |
-| `/miner-status` shows `disqualified` for an intent | No usable answer for that intent in 2 epochs in a row | Fix the miner, then [get back in](requalify-miner.md) with `requalifyMiner` |
+| `/miner-status` shows `disqualified` for an intent | Not reachable for that intent in 2 epochs in a row | Fix the miner, then [get back in](requalify-miner.md) with `requalifyMiner` |
 | `rejection_reason` starts with `failed validation for` | An intent failed [miner validation](miner-validation.md) while it was enforced | Read `GET <node>/api/miners/<registrationId>/validation`, fix the miner, then `updateMiner` |
 | Upstream returns 401, or requests fail naming a credential | No API key installed for the slug | See [API keys](#installing-or-rotating-your-api-key). Register first |
 | Registration rejected over slug or `id` | Another wallet holds that identity | See [Identity rejections](#identity-rejections) |

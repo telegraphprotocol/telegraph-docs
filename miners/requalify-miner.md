@@ -1,10 +1,10 @@
 ---
-description: Your miner was disqualified for one intent after 2 epochs without a usable answer. Check it, fix it, and get back in with requalifyMiner or updateMiner.
+description: Your miner was disqualified for one intent after 2 epochs in which it could not be reached. Check it, fix it, and get back in with requalifyMiner or updateMiner.
 ---
 
 # Disqualified for an Intent? How to Get Back In
 
-A node stops asking your miner about an intent when the miner gives no usable answer for it in **2 epochs in a row**. This is **disqualification**. It does not end by itself. This page shows how to check it, fix it and get back in.
+A node stops asking your miner about an intent when the miner cannot be reached for it in **2 epochs in a row**. This is **disqualification**. It does not end by itself. This page shows how to check it, fix it and get back in.
 
 Disqualification is not the validation a node runs when a new miner registers. For the difference, see [Miner Validation and Disqualification](miner-validation.md).
 
@@ -15,8 +15,8 @@ Disqualification is not the validation a node runs when a new miner registers. F
 
 Every epoch (3 hours on the testnet), the node asks each miner a scoring question for each intent it declares.
 
-- **No usable answer** means a timeout, a connection error, or any HTTP status that is not 2xx: `400`, `404`, `422`, `500` and so on. A `404` or `422` for an input you do not cover counts too.
-- An **empty or malformed `200`** is not counted. It scores 0 for that question, and that is all.
+- **Cannot be reached** means a timeout (or `408`), a refused or reset connection, a DNS or TLS error, or a `5xx`.
+- A **`4xx`** (`400`, `404`, `422`, `429` and so on), an **empty or malformed `200`**, or a `200` whose fields are **all null** is not counted. It scores 0 for that question, and that is all.
 - **In a row** means no good answer between the two failed epochs. An epoch in which the node did not ask you does not count, and does not break the row.
 - **A node outage does not count.** If the node reaches no miner at all for a question, it checks its own internet connection. If that check fails too, nobody's count goes up.
 
@@ -61,8 +61,8 @@ The `miner` filter matches the slug exactly. The list returns 100 rows per page.
 |---|---|---|
 | `online` | Asked and routed as normal. After a lift, `reason` says `requalified by owner` | Nothing |
 | `suspicious` | One spot check got an empty answer. No effect on routing yet | Check your miner |
-| `offline` | No answer in this epoch, or 2 failed spot checks in a row. It ends when the next epoch scores the intent again | Fix the miner. It comes back by itself |
-| `disqualified` | No usable answer in 2 epochs in a row. It stays until you lift it | Fix the miner, then use [Option 1](#option-1-requalifyminer-recommended) or [Option 2](#option-2-updateminer) |
+| `offline` | No response in this epoch (timeout, lost connection, `408` or `5xx`), or 2 failed spot checks in a row. It ends when the next epoch scores the intent again | Fix the miner. It comes back by itself |
+| `disqualified` | Not reachable in 2 epochs in a row. It stays until you lift it | Fix the miner, then use [Option 1](#option-1-requalifyminer-recommended) or [Option 2](#option-2-updateminer) |
 
 To see why each epoch failed, read your scoring rows. A failed call has a `failure_reason`:
 
@@ -75,7 +75,7 @@ curl -s "https://devnode.telegraphprotocol.com/scores?miner=your-slug&intent=LIV
 
 Find the cause in `failure_reason` and fix it before you ask to come back. Common causes:
 
-- **Errors for inputs you do not cover.** On 29 November 2026 a miner was disqualified because it answered `404` for ports it had no data for. The node can ask any question that fits the intent. If you declare an intent, be ready to answer any input it allows. If you cannot, remove the intent with [Option 2](#option-2-updateminer).
+- **Errors for inputs you do not cover.** Since 30 November 2026 a `404` for an input you have no data for scores 0 for that question and ranks you last for it, but no longer disqualifies you. Before that it did: pairs disqualified that way stay disqualified until you lift them. The node can ask any question that fits the intent. If you declare an intent, be ready to answer any input it allows. If you cannot, remove the intent with [Option 2](#option-2-updateminer).
 - **Your upstream is down or too slow.** A timeout counts as no answer, and so does a `502` or `503` your miner returns when its upstream fails.
 - **The node cannot build your request.** Check `description`, `intents` and `params` in your YAML (see [YAML Configuration](yaml-config.md#why-description-intents-and-params-decide-whether-you-get-traffic)).
 
