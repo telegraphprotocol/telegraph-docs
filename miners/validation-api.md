@@ -190,7 +190,7 @@ What each outcome tells you:
 | `success: false`, `status: 0`, `request failed: ...` | The node never got a response — DNS, TLS, firewall, or a `localhost` address that means nothing to a remote node. `status: 0` means no HTTP exchange happened at all. |
 
 > [!WARNING]
-> **The sandbox passes a `4xx`. Epoch scoring does not.** Once you are live, a `400`, `404` or `422` to a scoring question counts as no answer. No usable answer in 2 epochs in a row disqualifies your miner for that intent. See [Disqualified for an Intent?](requalify-miner.md).
+> **The sandbox passes a `4xx`. Scoring does not.** Validation counts a `400`, `404` or `422` as no answer. Once you are live, epoch scoring scores it 0 for that question and ranks you last for it. Only a miner that cannot be reached (timeout, lost connection, `408`, `5xx`) in 2 epochs in a row is disqualified. See [Disqualified for an Intent?](requalify-miner.md).
 
 A failed endpoint is also copied into the top-level `errors` array, prefixed
 with its method and path, so a script can report everything from one field:
@@ -328,4 +328,5 @@ check, proxied.
 
 - **[YAML Configuration](yaml-config.md)** — the field reference for what you're validating.
 - **[Registering as a Miner](miner-registration.md)** — once it comes back clean.
+- **[Miner Validation and Disqualification](miner-validation.md)** — the questions a node asks your miner after you register. Not the same check as this page.
 - **[Disqualified for an Intent?](requalify-miner.md)** — if a live miner stops answering an intent.

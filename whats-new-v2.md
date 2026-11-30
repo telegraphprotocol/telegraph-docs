@@ -29,7 +29,7 @@ This page lists what changed between the earlier release and V2, grouped by who 
 
 | Before | Now | Details |
 |---|---|---|
-| `outboundSubnetMessage` sent a request to one miner (gas only). | **Removed**, with `SubnetFacet`. Use a **job**. | [Moving over](using/onchain-miner-requests.md) |
+| `outboundSubnetMessage` sent a request to one miner (gas only). | **Removed**, with `SubnetFacet`. Use a **job**. | [On-Chain Jobs](using/erc8183-jobs.md) |
 | `createJob` only, paid from escrow. | Also `createJobCapped` (price limit), `createJobAndPay` (pay from your own USDC in the same call) and `createJobForMiner` (prefer one miner). | [On-Chain Jobs](using/erc8183-jobs.md#step-3-create-the-job) |
 | A job's params and answer followed whichever miner served it (its YAML `on_chain` block). | Both are **fixed per Intent**, the same for every miner. Read the layout from `GET /engine/v1/intents/{intent}` (`onchain`). | [Step 2](using/erc8183-jobs.md#step-2-find-the-intent-id-and-its-layout) |
 | `intentId` could be a miner's registration id. | `intentId` must be `keccak256` of a canonical **Intent** name. Use `createJobForMiner` to prefer a miner. | [Step 2](using/erc8183-jobs.md#step-2-find-the-intent-id-and-its-layout) |
@@ -43,10 +43,11 @@ This page lists what changed between the earlier release and V2, grouped by who 
 |---|---|---|
 | You listed canonical intents such as `WEATHER_FORECAST`. | You list **intents**, never family prefixes. `WEATHER_FORECAST` is a prefix. List `WEATHER_FORECAST_LAHORE`, or a `_GENERAL` intent. | [Intents](using/intents.md#prefixes-and-intents) |
 | Registration cost gas only. | A small **bond in test USDC**: $1 for the first intent, $0.10 each up to 9, then $0.07, across all your registrations. Approve the Diamond first. An update takes only what your bond is short of. It is returned when you deregister (withdraw after 2 days). | [Registering as a Miner](miners/miner-registration.md#step-4-register-on-chain) |
-| A miner that stopped answering an intent lost its traffic only until the next epoch. | No usable answer in **2 epochs in a row** (a timeout, or any non-2xx such as `404`) **disqualifies** it for that intent, until its owner calls `requalifyMiner` or sends an `updateMiner`. | [Disqualified for an Intent?](miners/requalify-miner.md) |
+| A registered miner went live as soon as its YAML loaded. | A new miner is first asked **5 questions for each intent**, and the answers are graded. It goes live only if every intent passes (enforced on the main node since 30 November 2026). | [Miner Validation and Disqualification](miners/miner-validation.md) |
+| A miner that stopped answering an intent lost its traffic only until the next epoch. | Not being reachable in **2 epochs in a row** (a timeout, a lost connection, `408` or a `5xx`; a `4xx` only scores 0) **disqualifies** it for that intent, until its owner calls `requalifyMiner` or sends an `updateMiner`. | [Disqualified for an Intent?](miners/requalify-miner.md) |
 | To change anything you deregistered and registered again. | `updateMiner` (and the relayed `updateMinerFor`) changes your YAML, price, address or intents in one transaction. | [Updating your miner](miners/miner-registration.md#updating-your-miner) |
 | The node's model read your whole answer. | You may declare an **`intent_mapping`**: paths and formulas that read each field exactly. | [Intent mapping](miners/yaml-config.md#intent-mapping-optional) |
-| Jobs used your `on_chain.request` and `on_chain.fields` blocks. | Jobs no longer read them. The node builds your request from the Intent's inputs and reads your answer into the Intent's processed answer. | [YAML](miners/yaml-config.md#on-chain-jobs-and-the-onchain-block) |
+| Jobs used your `on_chain.request` and `on_chain.fields` blocks. | Jobs no longer read them. The node builds your request from the Intent's inputs and reads your answer into the Intent's processed answer. | [YAML](miners/yaml-config.md#on-chain-jobs-and-the-on_chain-block) |
 
 ## If you want a new Intent
 
