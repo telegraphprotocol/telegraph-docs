@@ -6,6 +6,8 @@ description: Your miner was disqualified for one intent after 2 epochs without a
 
 A node stops asking your miner about an intent when the miner gives no usable answer for it in **2 epochs in a row**. This is **disqualification**. It does not end by itself. This page shows how to check it, fix it and get back in.
 
+Disqualification is not the validation a node runs when a new miner registers. For the difference, see [Miner Validation and Disqualification](miner-validation.md).
+
 > [!IMPORTANT]
 > **Fix your miner first.** When you come back, the count starts again from zero. A miner that still fails is disqualified again after 2 more failed epochs (about 6 hours on the testnet).
 
@@ -16,6 +18,7 @@ Every epoch (3 hours on the testnet), the node asks each miner a scoring questio
 - **No usable answer** means a timeout, a connection error, or any HTTP status that is not 2xx: `400`, `404`, `422`, `500` and so on. A `404` or `422` for an input you do not cover counts too.
 - An **empty or malformed `200`** is not counted. It scores 0 for that question, and that is all.
 - **In a row** means no good answer between the two failed epochs. An epoch in which the node did not ask you does not count, and does not break the row.
+- **A node outage does not count.** If the node reaches no miner at all for a question, it checks its own internet connection. If that check fails too, nobody's count goes up.
 
 After 2 failed epochs in a row, your miner is **disqualified for that one intent**:
 

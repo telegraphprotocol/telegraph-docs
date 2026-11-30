@@ -192,7 +192,8 @@ Activation follows your registration event, not any schedule. A node reads the c
 1. Fetch your YAML from the declared URL.
 2. Verify the SHA-256 hash matches the on-chain commitment.
 3. Validate the YAML against the schema, including your `intent_mapping` if you declared one.
-4. Activate you in its routing engine.
+4. Ask your miner 5 questions for each intent and grade the answers. This is [miner validation](miner-validation.md). On the main node it is recorded only for now. When it is enforced, you go live only once every intent passes.
+5. Activate you in its routing engine.
 
 Verify you are live:
 
@@ -230,9 +231,9 @@ This lists every registration, including superseded and deregistered ones. Each 
 | Status | What it means | What to do |
 |---|---|---|
 | `active` | Live and routable | Nothing |
-| `pending` | YAML validated, activating shortly | Wait a few seconds |
+| `pending` | YAML validated, activating shortly. When [miner validation](miner-validation.md) is enforced, a new miner stays `pending` until every intent passes | Wait. Check progress with `GET /api/miners/{registrationId}/validation` |
 | `unreachable` | The YAML URL didn't answer. `retrying: true` means the node is still trying, every ~5 min up to 5 attempts | Nothing, unless it later becomes `rejected` |
-| `rejected` | Terminal. `rejection_reason` says exactly why | Fix the cause, then `updateMiner` |
+| `rejected` | Terminal. `rejection_reason` says exactly why. `failed validation for <INTENT>` means an intent failed [miner validation](miner-validation.md#if-an-intent-failed) | Fix the cause, then `updateMiner` |
 | `superseded` | A newer registration took your slug | Use the newer `registrationId` |
 | `deregistered` | Withdrawn on-chain | Re-register if this wasn't intentional |
 
@@ -276,7 +277,7 @@ Re-registering your own slug is never a clash. A rejected registration stops hol
 
 After activation, participation depends on scoring eligibility and current routing. Registration does not guarantee a grace allocation or reserved traffic share.
 
-Answer every scoring question. A miner with no usable answer for an intent in 2 epochs in a row (a timeout, or any non-2xx status such as `404`) is **disqualified** for that intent. It stays out until you fix it and lift it. See [Disqualified for an Intent?](requalify-miner.md).
+Answer every scoring question. A miner with no usable answer for an intent in 2 epochs in a row (a timeout, or any non-2xx status such as `404`) is **disqualified** for that intent. It stays out until you fix it and lift it. See [Disqualified for an Intent?](requalify-miner.md), and [Miner Validation and Disqualification](miner-validation.md) for how this differs from validation at registration.
 
 ## Updating your miner
 
@@ -298,6 +299,7 @@ What happens:
 - The same intent rule applies. If any intent in the new list is not canonical, or is a prefix, the whole update reverts and your original registration is untouched.
 - Only the address that registered a miner can update or deregister it. There is no admin override.
 - An update from the same wallet that keeps the same slug lifts any disqualification, for every intent the new registration declares, once it is live. See [Disqualified for an Intent?](requalify-miner.md#option-2-updateminer).
+- An update of a live miner from the same wallet, with the same slug, goes live at once. [Miner validation](miner-validation.md#when-it-runs) grades the new registration afterwards and only records the result.
 
 ### Installing or rotating your API key
 
@@ -377,12 +379,13 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 | `MinerRegistryFacet: unsupported intent` | One of your intents isn't canonical | Check each with `isCanonicalIntent(string)` |
 | `MinerRegistryFacet: a prefix is not an intent` | You listed a family such as `FX_NOW` | List the intent, for example `FX_NOW_EUR` |
 | `registration opens when the migration closes` | The network is mid-migration | Existing miners were imported. New registrations open when the admin closes the migration |
-| Miner stuck in pending | YAML unreachable, or hash or schema check failed. Activation is not epoch-gated | `curl -s <node>/api/miners/<registrationId>` names the cause |
+| Miner stuck in pending | YAML unreachable, or hash or schema check failed, or (when enforced) [miner validation](miner-validation.md) is still grading your intents. Activation is not epoch-gated | `curl -s <node>/api/miners/<registrationId>` names the cause. Validation progress is at `.../validation` |
 | "Hash mismatch" in node logs | The bytes served differ from what you hashed (often a trailing newline) | Recompute from `curl -s <url>`, then `updateMiner` |
 | "Schema validation failed" | Missing required fields in YAML | Check against [YAML Configuration](yaml-config.md) |
 | Not in `/api/miners` | Registration rejected, or the node hasn't seen the event yet (it trails the chain by about 10 to 15 minutes) | `curl -s <node>/api/miners/<registrationId>`. `miner registration not found` means the node has not seen it yet; a `rejected` status means the YAML failed |
 | `MinerRegistryFacet: below min floor` | `minPriceUsdc` is below `10000` ($0.01) | Use `10000` or more |
 | Active but receiving no traffic | Check scoring eligibility, current ranking and routing status | Inspect the intent ranking, failures and latency; activation does not guarantee traffic |
 | `/miner-status` shows `disqualified` for an intent | No usable answer for that intent in 2 epochs in a row | Fix the miner, then [get back in](requalify-miner.md) with `requalifyMiner` |
+| `rejection_reason` starts with `failed validation for` | An intent failed [miner validation](miner-validation.md) while it was enforced | Read `GET <node>/api/miners/<registrationId>/validation`, fix the miner, then `updateMiner` |
 | Upstream returns 401, or requests fail naming a credential | No API key installed for the slug | See [API keys](#installing-or-rotating-your-api-key). Register first |
 | Registration rejected over slug or `id` | Another wallet holds that identity | See [Identity rejections](#identity-rejections) |

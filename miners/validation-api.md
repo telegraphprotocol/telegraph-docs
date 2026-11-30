@@ -328,4 +328,5 @@ check, proxied.
 
 - **[YAML Configuration](yaml-config.md)** — the field reference for what you're validating.
 - **[Registering as a Miner](miner-registration.md)** — once it comes back clean.
+- **[Miner Validation and Disqualification](miner-validation.md)** — the questions a node asks your miner after you register. Not the same check as this page.
 - **[Disqualified for an Intent?](requalify-miner.md)** — if a live miner stops answering an intent.
