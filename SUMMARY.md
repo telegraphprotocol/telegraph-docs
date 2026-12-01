@@ -26,6 +26,7 @@
 * [YAML Configuration](miners/yaml-config.md)
 * [Validation API](miners/validation-api.md)
 * [Registering as a Miner](miners/miner-registration.md)
+* [Your Miner Id](miners/miner-ids.md)
 * [Validation and Disqualification](miners/miner-validation.md)
 * [Disqualified for an Intent?](miners/requalify-miner.md)
 
