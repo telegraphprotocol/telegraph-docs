@@ -105,7 +105,7 @@ Engine and Daemon are the same node, reached via `/engine` and `/daemon` path pr
 
 ### Active Miners (Testnet)
 
-The live miner set changes as operators register and deregister on-chain, so there is no useful static list here. Read the current catalogue — with each miner's ID, endpoints, schemas, declared intents and floor price:
+The live miner set changes as operators register and deregister on-chain, so there is no useful static list here. Read the current catalogue — with each miner's id (its on-chain registration id), endpoints, schemas, declared intents and floor price:
 
 ```bash
 curl https://devnode.telegraphprotocol.com/api/miners
@@ -183,7 +183,8 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Registration bond | $1 for the first intent, $0.10 for each further intent up to 9, then $0.07 each, across all of a miner's registrations. Paid in test USDC at face value (`minerBondParams()`, `quoteMinerBond(n)`) |
 | New-miner grace allocation | No guaranteed grace period or reserved traffic share; activation, eligibility and current routing determine participation |
 | Miner routing | Determined per intent by the eligible ranking, availability and fallback routing; no fixed public percentage is guaranteed |
-| Deregistration | Immediate; the bond is released and can be withdrawn after 2 days (`withdrawMinerBond()`) |
+| Miner id | The registration id, for life: `updateMiner` keeps it, `reregisterMiner` brings an ended id back, `offerMiner` / `acceptMiner` move an ended id to another wallet. Never reused; the slug stays reserved for it ([Your Miner Id](../miners/miner-ids.md)) |
+| Deregistration | Immediate; the bond is released and can be withdrawn after 2 days (`withdrawMinerBond()`). The id and its slug stay the owner's |
 | Evaluator adapter registration bond | $5 in test USDC (`entityBonds()`); returned in full on deregistration, never slashed |
 | Intent proposal bond | $1 in test USDC (`intentProposalParams()`); returned when the proposal is approved or rejected |
 

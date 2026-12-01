@@ -21,8 +21,9 @@ When an agent pays to use a miner's capability:
 ### Getting paid
 
 Your USDC is not pushed to you: you claim it. Read what you are owed by your
-registration ID, then claim it. Anyone may send the claim; the USDC always goes
-to your payout address.
+registration ID (your miner id, which stays the same through updates), then
+claim it. Anyone may send the claim; the USDC always goes to your payout
+address.
 
 ```bash
 curl https://devnode.telegraphprotocol.com/v1/entitlements/miner/$REGISTRATION_ID
@@ -33,14 +34,18 @@ cast send $DIAMOND "claimMinerEntitlement(uint256,uint256,bytes32[])" \
 ```
 
 `lifetime` is everything you have earned so far; the claim pays the part you have
-not claimed yet. Claim as often as you like.
+not claimed yet. Claim as often as you like. Updates sent before ids were kept
+for life each gave a new id, so older earnings may sit under your older ids:
+claim each of them the same way. Before you move your id to another
+wallet, claim everything: what is unclaimed then is paid to the new owner (see
+[Your Miner Id](miner-ids.md#move-an-id-to-another-wallet)).
 
 **Your earnings per request:**
 `Earnings ≈ min_price_usdc × demand_multiplier × 0.40`, in USDC
 
 ## Signal Pricing
 
-When you register as a miner, you declare a floor price (`min_price_usdc`). This is the minimum you'll receive per request — agents can't pay less. To change it later, call `updateMiner` with the new price — see [Updating Your Miner](miner-registration.md#updating-your-miner). That deregisters the old entry and registers the new one atomically, so you get a new `registrationId` and a new `intentId`.
+When you register as a miner, you declare a floor price (`min_price_usdc`). This is the minimum you'll receive per request — agents can't pay less. To change it later, call `updateMiner` with the new price — see [Updating Your Miner](miner-registration.md#updating-your-miner). The update changes your miner in place: your `registrationId` stays the same, and you get a new `intentId`.
 
 The actual price an agent pays may be higher based on how much demand exists for your Intent in the last 24 hours:
 
@@ -66,7 +71,7 @@ The node publishes an eligible ranking for each intent from the current evaluati
 
 Registration and updates do not guarantee a grace allocation or reserved traffic share. Activation, scoring eligibility and current routing determine participation.
 
-Updating a miner changes its registration data. On-chain, the old registration is replaced and a new registration ID may be issued; registration age does not provide a ranking advantage or guaranteed traffic.
+Updating a miner changes its registration data in place and keeps its registration ID (see [Your Miner Id](miner-ids.md)). Registration age does not provide a ranking advantage or guaranteed traffic.
 
 ## Spot Checks and Revocation
 
@@ -105,5 +110,6 @@ The live miner set changes as operators register and deregister on-chain, so the
 
 - **[YAML Configuration](yaml-config.md)** — how to write your miner's configuration file.
 - **[Registering as a Miner](miner-registration.md)** — how to register on-chain and go live.
+- **[Your Miner Id](miner-ids.md)** — your id for life: updates, re-registering, moving it to another wallet.
 - **[Miner Validation and Disqualification](miner-validation.md)** — what the node checks for each intent, at registration and every epoch.
 - **[Disqualified for an Intent?](requalify-miner.md)** — how to check your status and get back in.

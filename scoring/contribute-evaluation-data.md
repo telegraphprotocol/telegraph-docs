@@ -255,7 +255,6 @@ miner. The same address can upload truth sources and run a miner.
 ```yaml
 version: '1'
 kind: miner
-id: 0
 slug: truth-frankfurter-ecb
 protocol: generic
 name: Frankfurter (ECB reference rates)
@@ -284,8 +283,8 @@ semantics:
 ```
 
 - At least one endpoint must list the intent (or `"*"`) in `intents`.
-- `id` and `slug` are required by the schema but are only labels here. They
-  don't need to be unique among miners.
+- `slug` is required by the schema but is only a label here. It doesn't need to
+  be unique among miners. An `id:` line is optional and ignored, as for a miner.
 - Describe the parameters in `params`, as you would for a miner. The node builds
   the request from them.
 - The API must need **no key**: `auth.type: none`. Keys are never stored or sent
@@ -299,7 +298,7 @@ answers. A truth source is one row with `label_kind: truth_source` and a
 the document as a JSON object. The row has no `prompt`, `chosen` or `rejected`.
 
 ```json
-{"label_kind":"truth_source","source":"version: '1'\nkind: miner\nid: 0\nslug: truth-frankfurter-ecb\nname: Frankfurter\nbase_url: https://api.frankfurter.app\nauth: {type: none}\nendpoints:\n- {path: /latest, external_path: /latest?from=USD, method: GET, intents: [FX_NOW], params: {query: {required: [{name: to, type: string, intents: ['*']}]}}}\n"}
+{"label_kind":"truth_source","source":"version: '1'\nkind: miner\nslug: truth-frankfurter-ecb\nname: Frankfurter\nbase_url: https://api.frankfurter.app\nauth: {type: none}\nendpoints:\n- {path: /latest, external_path: /latest?from=USD, method: GET, intents: [FX_NOW], params: {query: {required: [{name: to, type: string, intents: ['*']}]}}}\n"}
 ```
 
 Sign and send that line exactly as in [Signing and uploading](#signing-and-uploading).

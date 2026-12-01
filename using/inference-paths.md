@@ -100,8 +100,10 @@ POST /engine/v1/ask/{minerId}
 { "method": "GET", "endpoint": "/forecast", "payload": { "latitude": 25.2, "longitude": 55.3 } }
 ```
 
-Miner IDs are not stable over time. Always take them from `/api/miners`, never
-from an example.
+A miner's id is its on-chain registration id and stays the same for its life,
+but miners come and go. Take the id from `/api/miners`, never from an example,
+and never use the `id:` line of a miner's YAML (it is refused with
+`400 retired_miner_id`).
 
 Unlike the auto-routed path, this one **halts** if the node predicts the call
 will fail — a `422` you are not charged for. See
@@ -186,7 +188,7 @@ first:
 
 | Endpoint | What it tells you |
 |---|---|
-| `GET /api/miners` | Every registered miner — id, slug, endpoints, schemas, intents, floor price. Filter with `?intent=`, `?status=`, `&limit=`. |
+| `GET /api/miners` | Every registered miner — id (its registration id), slug, endpoints, schemas, intents, floor price. Filter with `?intent=`, `?status=`, `&limit=`. |
 | `GET /api/miners/{registrationId}` | One registration, including `rejected` ones the catalogue omits. |
 | `GET /engine/v1/intents` | The canonical intent set, each with a description and a live miner count. |
 | `GET /engine/v1/intents/{intent}/miners` | Who competes for an intent, before you spend anything. |

@@ -82,7 +82,7 @@ response or another intent's layout.
 | A typed, predictable result | `intent` + `params` | `{"intent":"CRYPTO_PRICE_USD","params":{"symbol":"BTC"}}` |
 | A typed result, with Telegraph completing omitted parameters | `intent` + partial `params` + `query` | `{"intent":"CRYPTO_PRICE_USD","params":{"symbol":"BTC"},"query":"What is BTC worth in US dollars?"}` |
 | To pass known values next to a question | `query` + `context` | `{"query":"What is BTC worth in US dollars?","context":{"symbol":"BTC"}}` |
-| One specific miner, same typed result | `POST /engine/v1/ask/{minerId}` + `intent` + `params` | Discover the current miner ID first, then send `{"intent":"CRYPTO_PRICE_USD","params":{"symbol":"BTC"}}`. |
+| One specific miner, same typed result | `POST /engine/v1/ask/{minerId}` + `intent` + `params` | Discover the miner's id (its registration id) first, then send `{"intent":"CRYPTO_PRICE_USD","params":{"symbol":"BTC"}}`. |
 | A miner's own API, unchanged | `POST /engine/v1/ask/{minerId}` + `method`, `endpoint`, `payload` | `{"method":"GET","endpoint":"/forecast","payload":{"city":"London"}}` |
 | The result in a smart contract | An on-chain job with a callback | [On-Chain Jobs](erc8183-jobs.md) |
 | A stream of results as they are produced | The Daemon feed or a WebSocket subscription | [Read the Daemon Feed](daemon-signals.md), [Stream over WebSocket](websocket-signals.md) |
@@ -107,7 +107,7 @@ same request returns the answer in the intent's shape, for example:
 
 ```json
 {
-  "miner_id": "190069",
+  "miner_id": "4664",
   "result": { "price_usd": 77648.845 },
   "result_shape": "intent",
   "field_status": { "price_usd": "ok" },

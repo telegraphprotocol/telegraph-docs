@@ -8,7 +8,7 @@ Nodes check your miner in two separate ways. Both work **per intent**: each inte
 
 | | Miner validation | Epoch disqualification |
 |---|---|---|
-| When | Once, after a new registration | Every epoch, while your miner is live |
+| When | Once, after a new registration (or a re-registration) | Every epoch, while your miner is live |
 | What it checks | Your answers to 5 questions for each intent, graded for quality | Whether your miner can be reached at all |
 | What a failure does | The registration is rejected (when the node enforces it, as the main node does) | The miner is not asked, ranked or routed for that intent |
 | Where to see it | `GET /api/miners/{registration_id}/validation` | `GET /miner-status?miner=<slug>` |
@@ -22,7 +22,8 @@ Nodes check your miner in two separate ways. Both work **per intent**: each inte
 ### When it runs
 
 - **A new registration.** Once the node has loaded your registration (about 10 to 15 minutes after the transaction), it waits 30 seconds to 2 minutes. Then it asks your miner 5 questions for each intent you declared (fewer if the intent has fewer to ask).
-- **An update of a live miner.** An `updateMiner` from the same wallet that keeps the same slug goes live at once. The node grades the new registration afterwards and only records the result. Validation never holds or removes such an update.
+- **An update of a live miner.** An `updateMiner` keeps your id and goes live at once, even if it changes the slug. The node grades the updated miner afterwards and only records the result. Validation never holds or removes such an update.
+- **A re-registered id.** `reregisterMiner` brings an ended id back, and the node validates it like a new registration: it stays `pending` until every intent passes. The exception is a quick restart: if the same wallet deregistered the id while it was live, less than an hour before, it goes live at once and is graded afterwards. An id that [moved to another wallet](miner-ids.md#move-an-id-to-another-wallet) is always validated as new.
 - **A miner that is already live** is never held or removed by validation.
 
 The questions reach your endpoint like real requests. The node builds each request from your YAML (`description`, `intents` and `params`), so a YAML the node cannot build a request from fails here too. See [why those fields matter](yaml-config.md#why-description-intents-and-params-decide-whether-you-get-traffic).
@@ -73,7 +74,7 @@ The node waits up to **90 seconds** for each answer. After a connection error or
 
 ### Check your result
 
-Public, no key needed. Use your registration id, from the `MinerRegistered` event or from [Step 3 of the requalify page](requalify-miner.md#step-3-find-your-registration-id):
+Public, no key needed. Use your registration id (your miner id), from the `MinerRegistered` event or as in [Find your id](miner-ids.md#find-your-id):
 
 ```bash
 curl -s "https://devnode.telegraphprotocol.com/api/miners/1234/validation"
@@ -124,7 +125,7 @@ Here `FX_NOW_EUR` failed. With `enforce`, this registration is rejected. On a no
 ### If an intent failed
 
 1. Read `reason`, and fix the cause. See [What to fix first](#what-to-fix-first).
-2. **With `enforce`:** the registration is rejected. Send `updateMiner` with the fixed YAML, or without the intent you cannot serve. The new registration is validated again. See [Updating your miner](miner-registration.md#updating-your-miner).
+2. **With `enforce`:** the registration is rejected. Send `updateMiner` on the same id with the fixed YAML, or without the intent you cannot serve. It is validated again. See [Updating your miner](miner-registration.md#updating-your-miner).
 3. **With `shadow`:** your miner is live, so nothing blocks you. But the same problem usually shows up in epoch scoring, where it can get you disqualified. Fix it now.
 
 `requalifyMiner` does not help a rejected registration. It only lifts a disqualification.
@@ -139,7 +140,7 @@ Every epoch (3 hours on the testnet), the node asks each live miner a scoring qu
 - If the node reaches no miner at all for a question, it checks its own internet connection. If that check fails too, the problem is on the node's side, and nobody's count goes up.
 - Check your status with `GET https://devnode.telegraphprotocol.com/miner-status?miner=<slug>`.
 
-**To get back in**, fix the miner first. Then call `requalifyMiner(registrationId, intent)`, or send an `updateMiner` from the same wallet with the same slug. Both work on the main node. The steps, examples and revert messages are in [Disqualified for an Intent?](requalify-miner.md).
+**To get back in**, fix the miner first. Then call `requalifyMiner(registrationId, intent)`, or send an `updateMiner` that keeps the same slug. Both work on the main node. The steps, examples and revert messages are in [Disqualified for an Intent?](requalify-miner.md).
 
 ### How it differs from a validation failure
 

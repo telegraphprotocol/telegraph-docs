@@ -83,7 +83,7 @@ Then call your endpoint yourself with a request like the one in `failure_reason`
 
 ## Step 3: Find your registration id
 
-You need the id of the registration that **serves your slug now**. Each `updateMiner` issues a new id, so an old id is not enough.
+You need your miner's registration id. It stays the same through every `updateMiner` (see [Your Miner Id](miner-ids.md)). If you registered the same slug more than once, use the id that **serves your slug now**.
 
 ```bash
 curl -s "https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/0xYourWallet/yamls" \
@@ -240,7 +240,7 @@ console.log("requalified in block", receipt.blockNumber, hash);
 
 ## Option 2: `updateMiner`
 
-Use this when you must change your YAML anyway: to fix an endpoint or `params`, or to remove an intent you cannot serve. One update lifts **every intent the new registration declares**.
+Use this when you must change your YAML anyway: to fix an endpoint or `params`, or to remove an intent you cannot serve. One update lifts **every intent the updated miner declares**.
 
 ```
 updateMiner(uint256 oldRegistrationId, string yamlUrl, bytes32 yamlHash,
@@ -248,13 +248,13 @@ updateMiner(uint256 oldRegistrationId, string yamlUrl, bytes32 yamlHash,
 ```
 
 - Send it from the **same wallet**.
-- **Keep the same `slug` and `id`** in the YAML. A new slug is a new miner: it starts clean, but it lifts nothing for the old one.
-- The lift happens when the **new registration goes live**. If the node cannot fetch the new YAML yet, or validation holds or rejects it, nothing is lifted. Then call [`requalifyMiner`](#option-1-requalifyminer-recommended) with the **new** id once it is `active`.
-- `updateMiner` issues a **new registration id**. Use the new id from now on.
+- **Keep the same `slug`** in the YAML. A new slug keeps your id but starts clean: it has no scores, and nothing is lifted for the old slug.
+- The lift happens when the **updated miner goes live**. If the node cannot fetch the new YAML yet, or refuses it, nothing is lifted. Then call [`requalifyMiner`](#option-1-requalifyminer-recommended) once it is `active` again.
+- `updateMiner` **keeps your registration id**. The call returns the same id.
 - `supportedIntents` **replaces** your list. List every intent you want to keep.
-- The bond moves to the new registration. Only extra intents cost extra bond, in test USDC. For that, approve the Diamond first. See [What the bond costs](miner-registration.md#what-the-bond-costs).
+- The bond follows your intents. Only extra intents cost extra bond, in test USDC. For that, approve the Diamond first. See [What the bond costs](miner-registration.md#what-the-bond-costs).
 - `yamlHash` is the SHA-256 of the raw YAML bytes, with `0x` in front.
-- It costs much more gas than `requalifyMiner`: about 1.6 million in a dry run for a miner with one intent.
+- It costs much more gas than `requalifyMiner`, because it rewrites your record: about 850,000 in a dry run for a miner with 35 intents.
 
 ```bash
 export DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b
@@ -263,7 +263,7 @@ export USDC=0xcc194e1a843B658526D0D5C431f670028582Ae17
 export MINER_PRIVATE_KEY=0x...
 export MINER_ADDRESS=0xYourWallet
 export OLD_REG_ID=1234                       # your active registration id
-export YAML_URL=ipfs://bafkreig5nxc...       # the fixed YAML, same slug and id
+export YAML_URL=ipfs://bafkreig5nxc...       # the fixed YAML, same slug
 export YAML_HASH=0x$(sha256sum my-miner.yaml | cut -d' ' -f1)
 export FEE_ADDRESS=0xYourFeeAddress
 export MIN_PRICE=10000                       # 0.01 USDC, the minimum
@@ -275,7 +275,7 @@ cast send "$USDC" "approve(address,uint256)" \
   --private-key "$MINER_PRIVATE_KEY" \
   --rpc-url "$RPC"
 
-# 2. Dry run (free). Prints the new registration id, or the revert reason.
+# 2. Dry run (free). Prints your registration id (the same one), or the revert reason.
 cast call "$DIAMOND" \
   "updateMiner(uint256,string,bytes32,address,uint256,string[])(uint256)" \
   "$OLD_REG_ID" \
@@ -300,7 +300,7 @@ cast send "$DIAMOND" \
   --rpc-url "$RPC"
 ```
 
-The transaction emits `MinerUpdated(oldRegistrationId, newRegistrationId, miner)`. The full update guide is in [Updating your miner](miner-registration.md#updating-your-miner).
+The transaction emits `MinerUpdated(oldRegistrationId, newRegistrationId, miner)`, with both ids the same (your id). The full update guide is in [Updating your miner](miner-registration.md#updating-your-miner).
 
 `updateMiner` is also on the Diamond's [Write as Proxy tab](https://sepolia.etherscan.io/address/0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b#writeProxyContract), with the same warning as [above](#with-etherscan-no-code). Enter `supportedIntents` as a list, for example `["LIVE_PORT_CONGESTION_GENERAL"]`.
 
@@ -318,7 +318,7 @@ Still `disqualified` after 30 minutes?
 
 - Did you send it to the Diamond, not the facet or an old address?
 - Is the id the one the node shows as `active` for your slug? (See [Step 3](#step-3-find-your-registration-id).)
-- For `updateMiner`: is the new registration `active`? If not, call `requalifyMiner` with the new id once it is.
+- For `updateMiner`: is your miner `active` again? If not, call `requalifyMiner` once it is.
 - Did you send `requalifyMiner` before 29 November 2026, 06:47 UTC? The node did not act on it then. Send it again.
 
 ## Revert messages
@@ -328,7 +328,7 @@ Still `disqualified` after 30 minutes?
 | Revert | What it means | Fix |
 |---|---|---|
 | `MinerRegistryFacet: not the owner` | The sending wallet does not own this registration. You also get this if you sent the call to the facet address instead of the Diamond | Send from the wallet that registered the miner, to the Diamond |
-| `MinerRegistryFacet: registration not active` | This registration was deregistered, or replaced by `updateMiner` | Use your current active id ([Step 3](#step-3-find-your-registration-id)) |
+| `MinerRegistryFacet: registration not active` | This id is deregistered | Bring it back with [`reregisterMiner`](miner-ids.md#bring-an-ended-id-back), or use your active id ([Step 3](#step-3-find-your-registration-id)) |
 | `MinerRegistryFacet: intent not declared` | The intent is not in this registration's list. Matching is exact and case-sensitive, so a prefix or lower case fails | Copy the exact string from `getMiner` |
 | `Diamond: Function does not exist` | This address has no `requalifyMiner`. You are calling an old Diamond (such as `0x3624EB012B5E998BB57B6bE6C9Cfc9c4bc5eb99b`), or the signature has a typo. Before 29 November 2026 the current Diamond did not have it either | Use `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` and `requalifyMiner(uint256,string)` |
 
@@ -336,8 +336,8 @@ Still `disqualified` after 30 minutes?
 
 | Revert | What it means | Fix |
 |---|---|---|
-| `MinerRegistryFacet: not the registrant` | The sending wallet does not own the old registration | Send from the wallet that registered it |
-| `MinerRegistryFacet: already deregistered` | The old id was already replaced or ended | Use your current active id |
+| `MinerRegistryFacet: not the registrant` | The sending wallet does not own the id | Send from the wallet that owns it |
+| `MinerRegistryFacet: already deregistered` | The id is ended (deregistered) | Bring it back with [`reregisterMiner`](miner-ids.md#bring-an-ended-id-back) instead |
 | `MinerRegistryFacet: not found` | No registration has that id | Check the id ([Step 3](#step-3-find-your-registration-id)) |
 | `ERC20: insufficient allowance` | The new list has more intents, and the Diamond may not take the extra bond | `approve` the Diamond for the extra amount |
 | `ERC20: transfer amount exceeds balance` | The wallet holds less test USDC than the extra bond | Get test USDC ([Getting test tokens](../protocol/addresses-and-params.md#getting-test-tokens)) |
