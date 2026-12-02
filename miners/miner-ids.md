@@ -22,7 +22,8 @@ Every API uses this id. You send it in `POST /engine/v1/ask/{minerId}`, in WebSo
 - **Every id your wallet ever registered**, with its slug and status:
 
 ```bash
-curl -s "https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/0xYourWallet/yamls" \
+WALLET=$(echo 0xYourWallet | tr 'A-F' 'a-f')   # send the address in lowercase
+curl -s "https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/$WALLET/yamls" \
   | jq '[.yamls[] | {registration_id, slug, activation_status}]'
 ```
 

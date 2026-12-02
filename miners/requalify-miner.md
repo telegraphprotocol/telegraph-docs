@@ -86,7 +86,8 @@ Then call your endpoint yourself with a request like the one in `failure_reason`
 You need your miner's registration id. It stays the same through every `updateMiner` (see [Your Miner Id](miner-ids.md)). If you registered the same slug more than once, use the id that **serves your slug now**.
 
 ```bash
-curl -s "https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/0xYourWallet/yamls" \
+WALLET=$(echo 0xYourWallet | tr 'A-F' 'a-f')   # send the address in lowercase
+curl -s "https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/$WALLET/yamls" \
   | jq '[.yamls[] | select(.slug=="your-slug") | {registration_id, activation_status}]'
 ```
 
