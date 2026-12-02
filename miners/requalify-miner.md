@@ -120,7 +120,8 @@ requalifyMiner(uint256 registrationId, string intent)
 - The registration must be **active**.
 - `intent` must be the **exact declared string**, for example `LIVE_PORT_CONGESTION_GENERAL`. A prefix (`LIVE_PORT_CONGESTION`) or lower case reverts.
 - Send one call per intent.
-- Gas is about 31,000 to 34,000. A registration with many intents costs more, up to about 250,000 at 68 intents.
+- **Only for a disqualified intent.** If the intent is not disqualified, the call still succeeds and costs gas, but the node changes nothing. It does not reset a count of failed epochs either. Check [Step 1](#step-1-check-your-status) first.
+- Gas depends on where the intent is in your list. It is about 36,000 for the first intent (35,730 in a live test). Each intent before it adds about 3,000: about 66,000 for the 10th, 260,000 for the 68th and 470,000 for the 136th. For your own figure, run the dry run below with `cast estimate` instead of `cast call`.
 - It emits `MinerRequalified(uint256 indexed registrationId, address indexed miner, string intent)`. Nodes lift the disqualification when they see it.
 
 > [!WARNING]
@@ -301,7 +302,7 @@ cast send "$DIAMOND" \
   --rpc-url "$RPC"
 ```
 
-The transaction emits `MinerUpdated(oldRegistrationId, newRegistrationId, miner)`, with both ids the same (your id). The full update guide is in [Updating your miner](miner-registration.md#updating-your-miner).
+The transaction emits `MinerUpdated(oldRegistrationId, newRegistrationId, miner)`, with both ids the same (your id). It also emits `MinerRegistered`, `IntentRegistered` and `MinerBondSet` for that same id. They do not mean a new miner. The full update guide is in [Updating your miner](miner-registration.md#updating-your-miner).
 
 `updateMiner` is also on the Diamond's [Write as Proxy tab](https://sepolia.etherscan.io/address/0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b#writeProxyContract), with the same warning as [above](#with-etherscan-no-code). Enter `supportedIntents` as a list, for example `["LIVE_PORT_CONGESTION_GENERAL"]`.
 
@@ -419,5 +420,5 @@ For an AI agent, the steps are:
 1. `GET /miner-status?miner=<slug>&status=disqualified` and list the disqualified intents.
 2. Read `failure_reason` from `GET /scores?miner=<slug>&intent=<intent>`. Stop and report it if the miner is still broken.
 3. Find the active registration id for the slug ([Step 3](#step-3-find-your-registration-id)). Check with `getMiner` that the owner is the signing wallet, `active` is true, and each intent is in `supportedIntents`.
-4. For each intent, dry-run `requalifyMiner(registrationId, intent)` with `eth_call`, then send it to the Diamond on chain id `11155111`.
+4. For each disqualified intent, dry-run `requalifyMiner(registrationId, intent)` with `eth_call`, then send it to the Diamond on chain id `11155111`. Do not send it for an intent that is not disqualified: it succeeds and does nothing.
 5. After about 15 minutes, check `/miner-status` again for `online` and `requalified by owner`.
