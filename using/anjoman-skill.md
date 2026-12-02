@@ -176,7 +176,7 @@ Anjoman keeps the context, so the question can be short. A new topic starts a ne
 | Command | What it is | Cost |
 |---|---|---|
 | `auto` | **Auto-routed ask** (`POST /engine/ask`): the node picks the best-ranked live miner for the question, and asks the next ones for fields it missed | A budget of $0.26 is held while it runs; only the miners whose answers are used are billed, about $0.01 each |
-| `miner` | **Miner call** (`POST /engine/ask/{minerId}`): one miner you name, by id or slug, with no routing and no fallback | That miner's price |
+| `miner` | **Miner call** (`POST /engine/ask/{minerId}`): one miner you name, by its id (its registration id) or slug, with no routing and no fallback | That miner's price |
 
 ```bash
 node scripts/anjoman.mjs auto "What is Bitcoin trading at?"

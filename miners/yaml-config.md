@@ -11,7 +11,7 @@ Every YAML you register is public. Agents and validators can read it to understa
 > **An annotated example.** [`example-miner.yaml`](https://github.com/telegraphprotocol/telegraph-examples/blob/master/frontend/yaml/example-miner.yaml) has a comment on each block explaining what it does. It wraps a free weather API that needs no key. It predates V2, so it is **refused if you register it as-is**. Before you use it:
 >
 > - Replace `WEATHER_CHECK` and `WEATHER_FORECAST` (prefixes) with intents, for example `WEATHER_CHECK_TEMPERATURE` and `WEATHER_FORECAST_GENERAL`, in `semantics.supported_intents` and in each endpoint's `intents`.
-> - Pick your own `id` and `slug`. Its `id: 901` is already taken (see [Pick an unused `id` and `slug`](#pick-an-unused-id-and-slug)).
+> - Pick your own `slug` (see [Pick an unused `slug`](#pick-an-unused-slug)), and delete its `id: 901` line: the YAML `id` is ignored.
 > - Drop the `env_var` lines (they are not read) and the `on_chain.request` block (jobs do not use it).
 > - Ignore its `telegraph integration validate` and `npm run` comments: they need tools from that repository, and a `127.0.0.1` URL cannot be reached by a node. Check your file as in [Check it yourself](#check-it-yourself).
 
@@ -20,6 +20,7 @@ Every YAML you register is public. Agents and validators can read it to understa
 | Topic | Before | Now |
 |---|---|---|
 | Intents you list | A flat list of canonical names such as `WEATHER_FORECAST` | **Intents only, never prefixes.** Use `WEATHER_CHECK_TEMPERATURE`, not `WEATHER_CHECK`. A prefix is refused with `a prefix is not an intent`. See [Intents must be intents](#intents-must-be-intents-not-prefixes). |
+| Your miner's id | The `id:` in your YAML, required and unique | **Your on-chain registration id**, kept for life. The YAML `id` is optional and ignored. See [Your Miner Id](miner-ids.md). |
 | Reading your answers | The node's parser model read your whole answer | You may declare an **`intent_mapping`** so the node locates each field by path and computes numbers in code. See [Intent mapping](#intent-mapping-optional). |
 | Requests from on-chain jobs | The `on_chain.request` block mapped `OnChainData` onto your HTTP call | **Not used for jobs.** A job's request is built from the intent's inputs. See [On-chain jobs](#on-chain-jobs-and-the-on_chain-block). |
 
@@ -30,7 +31,6 @@ This is the simplest valid miner YAML, a weather miner:
 ```yaml
 version: "1"
 kind: miner
-id: 18
 slug: bittensor-sn18-zeus
 protocol: bittensor
 name: Zeus Weather Forecasting (Bittensor SN18)
@@ -75,7 +75,7 @@ semantics:
 
 ### Top-Level Fields
 
-The schema requires exactly six top-level fields: `version`, `kind`, `id`, `slug`, `name`, `base_url`. Everything else is optional, though a miner with no `endpoints` or `semantics` won't be routable.
+The schema requires exactly five top-level fields: `version`, `kind`, `slug`, `name`, `base_url`. Everything else is optional, though a miner with no `endpoints` or `semantics` won't be routable.
 
 > **Every block below is a closed set.** The schema sets `additionalProperties: false` at the root *and* inside `endpoints[]`, `auth`, and `semantics.signal_mapping`. A key that isn't listed here is not ignored. It fails validation outright with `Additional property <name> is not allowed`, and your registration is rejected. There is no way to attach custom fields.
 
@@ -83,8 +83,8 @@ The schema requires exactly six top-level fields: `version`, `kind`, `id`, `slug
 |---|---|---|
 | `version` | Yes | Always `"1"` |
 | `kind` | Yes | `"miner"` for on-demand inference, `"validator"` for polled data, `"subnet"` for a Bittensor subnet integration |
-| `id` | Yes | Numeric miner ID used in API paths (`/engine/v1/ask/{id}`). Must be unused. Requests are routed on it, so a clash is rejected |
-| `slug` | Yes | kebab-case identifier, pattern `^[a-z0-9]+(-[a-z0-9]+)*$`. Your identity: only the wallet holding it may register it |
+| `id` | No | **Ignored.** Your miner's id is its on-chain registration id, not this field. See [Your Miner Id](miner-ids.md). Older YAMLs that have one still validate: it must be a whole number, 0 or more |
+| `slug` | Yes | kebab-case identifier, pattern `^[a-z0-9]+(-[a-z0-9]+)*$`, with at least one letter (a slug of digits only is rejected). Your identity: it stays reserved for your registration id for life, and only that id's owner may use it |
 | `protocol` | No | `"bittensor"` or `"generic"` |
 | `name` | Yes | Human-readable display name |
 | `description` | No | Description for routing context and documentation |
@@ -98,20 +98,23 @@ The schema requires exactly six top-level fields: `version`, `kind`, `id`, `slug
 | `circuit_threshold` | No | Consecutive failures before the node trips the circuit breaker |
 | `circuit_cooldown_seconds` | No | How long the breaker stays open |
 
-### Pick an unused `id` and `slug`
+### Pick an unused `slug`
 
-The `id` and `slug` in the examples on this page belong to real miners. Choose
-your own: any number for `id`, and a kebab-case name for `slug`. Then check no
-live miner uses either:
+The slugs in the examples on this page belong to real miners. Choose your own
+kebab-case name, with at least one letter. A slug stays reserved for the id that
+used it, even after that miner deregistered, so check that no miner ever used
+it:
 
 ```bash
 NODE=https://devnode.telegraphprotocol.com
-MY_ID=7310042
 MY_SLUG=my-weather-miner
-curl -s "$NODE/api/miners" | jq --arg id "$MY_ID" --arg slug "$MY_SLUG" \
-  '[.[] | select(.id == $id or .slug == $slug)] | length'
-# 0 means both are free
+curl -s "$NODE/engine/validator/v1/miners/$MY_SLUG"
+# {"error":"miner not found"} means it is free.
+# Otherwise a miner used it (.miner.MinerAddress is a wallet that used it).
 ```
+
+You do not pick an id: the chain gives your miner its registration id when you
+register.
 
 ### Docs (Optional)
 
@@ -228,7 +231,7 @@ Use `in: query` for the many APIs that expect `?apikey=...` rather than a header
 Your key never goes in the YAML. A YAML is public, pinned to IPFS and hashed on-chain, and the key is not read from the node's environment either. You install it against your slug, signing with the wallet that registered the miner: see [Installing or rotating your API key](miner-registration.md#installing-or-rotating-your-api-key).
 
 - **Register first.** With no live registration for the slug there is no wallet to bind the key to, and the endpoint returns `404`.
-- **The key belongs to the wallet, not the slug.** It is released only while that wallet still holds the slug. `updateMiner` keeps it (same wallet). If a slug changes hands, the new holder gets nothing.
+- **The key belongs to the wallet, not the slug.** It is released only while that wallet still holds the slug. `updateMiner` keeps it (same id, same wallet). If the id moves to another wallet, the old owner's key is deleted and the new owner installs its own.
 
 For a multi-secret provider, install a JSON object as the key and select the parts with `secret` in each `auth.inject[]` entry.
 
@@ -452,7 +455,6 @@ A full example for a media authenticity miner (Bittensor SN34 BitMind). Its inte
 ```yaml
 version: "1"
 kind: miner
-id: 34
 slug: bittensor-sn34-bitmind
 protocol: bittensor
 name: BitMind AI/Human Media Detector
@@ -541,7 +543,7 @@ for i in $(npx --yes js-yaml my-miner.yaml | jq -r '.semantics.supported_intents
   echo "$i $(cast call $DIAMOND 'isCanonicalIntent(string)(bool)' $i --rpc-url $RPC)"
 done
 
-# 3. Your id and slug are free: see "Pick an unused id and slug" above
+# 3. Your slug is free: see "Pick an unused slug" above
 
 # 4. Your upstream answers: call base_url + external_path yourself, with the params you declared
 curl -s 'https://api.coinbase.com/v2/exchange-rates?currency=ETH' | jq .data.rates.USD
@@ -556,6 +558,7 @@ Then dry-run the registration itself, as in
 |---|---|
 | Missing `base_url` | Add a `base_url` starting with `https://` |
 | `slug` not kebab-case | Use lowercase letters and hyphens only |
+| `slug "5083" is only digits` (at registration) | Put a letter in it, for example `sn5083` |
 | Invalid `auth.type` | Must be `bearer`, `header`, or `none` |
 | Missing `supported_intents` | Add at least one canonical **intent** |
 | `a prefix is not an intent` (at registration) | You listed a family such as `FX_NOW`. List its intents, for example `FX_NOW_EUR` |

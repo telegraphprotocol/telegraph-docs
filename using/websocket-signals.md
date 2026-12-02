@@ -182,7 +182,7 @@ Available actions on the WebSocket connection:
 | `list_subscriptions` | Yes | See your current subscription, if any |
 | `list_subnets` | No | See the loaded miner catalog |
 | `ask` | Yes | Request live intelligence (routed automatically), from a `query` or from `intent` + `params`, with `max_budget_usdc` for a multi-miner ask. Billed to escrow at each used miner's price |
-| `ask_direct` | Yes | Route directly to a specific miner by ID, with a native `method`/`endpoint`/`payload` or with `intent` + `params`. Billed to escrow at that miner's price |
+| `ask_direct` | Yes | Route directly to a specific miner by its id (`subnet_id`: its on-chain registration id, or its slug with `intent` + `params`), with a native `method`/`endpoint`/`payload` or with `intent` + `params`. Billed to escrow at that miner's price |
 | `ping` | No | Keep the connection alive. The reply is `{"type": "pong"}` |
 
 `list_subnets` responds with the catalog under a `subnets` key:
@@ -199,12 +199,12 @@ For an Intent with an [input schema](engine-ask.md#canonical-ask-intent-params) 
 
 ```json
 { "action": "ask", "intent": "FX_NOW_EUR", "params": { "currency": "EUR" }, "max_budget_usdc": 260000 }
-{ "action": "ask_direct", "subnet_id": "31009", "intent": "FX_NOW_EUR", "params": { "currency": "EUR" } }
+{ "action": "ask_direct", "subnet_id": "1399", "intent": "FX_NOW_EUR", "params": { "currency": "EUR" } }
 ```
 
 `ask` takes the same `max_budget_usdc` and `deadline_ms` as `POST /engine/v1/ask`, with the same rules and limits (see [Multi-miner asks](engine-ask.md#multi-miner-asks-max_budget_usdc)); send `max_budget_usdc` with every `ask`. Its `result` carries the same `fulfillment`. `ask_direct` names its miner, so it takes no budget.
 
-A request refused for its input gets an `error` message carrying the HTTP body (`invalid_params`, `no_input_schema`, `intent_required`, `no_compatible_miner`, ...) plus a `message`, before any routing and before the escrow check. Nothing is charged. Mixing native and canonical fields in one `ask_direct` is refused.
+A request refused for its input gets an `error` message carrying the HTTP body (`invalid_params`, `no_input_schema`, `intent_required`, `no_compatible_miner`, ...) plus a `message`, before any routing and before the escrow check. Nothing is charged. Mixing native and canonical fields in one `ask_direct` is refused. An `ask_direct` whose `subnet_id` is a miner's YAML `id` gets `retired_miner_id`, and a number that names two miners gets `ambiguous_miner_id`, the same way. See [Your Miner Id](../miners/miner-ids.md#calling-a-miner-by-id).
 
 The final `result` message of an `ask` is shaped like `POST /engine/v1/ask`: `result` is read into the Intent's response format when the node can, and the message carries `result_shape` and, as they apply, `shape_error`, `format_version`, `field_status` and `fulfillment`, with the same fields and rules. See [The answer's shape](engine-ask.md#the-answers-shape). A native `ask_direct` result is the miner's raw output and carries `result_shape: "raw"`; a canonical `ask_direct` result is shaped like `ask`'s. Subscription pushes are raw and carry no `result_shape`.
 

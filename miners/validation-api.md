@@ -128,7 +128,6 @@ no `results`:
   "valid": false,
   "errors": [
     "(root): version is required",
-    "(root): id is required",
     "(root): slug is required",
     "(root): name is required",
     "(root): base_url is required"
@@ -213,18 +212,19 @@ production. If it can't reach you, neither can the network.
 ## Identity pre-checks
 
 Two things get a registration rejected that no amount of schema correctness
-prevents: someone else already holds your `slug`, or your YAML `id` is already
-routing traffic to another miner. Both are checked against live node state when
-you send `miner_address`, and reported in `conflicts`:
+prevents: your `slug` is reserved for another wallet's miner id, or your `slug`
+is only digits. The digits rule is always checked. The slug owner is checked
+against the node's records when you send `miner_address`. Both are reported in
+`conflicts`:
 
 ```json
 {
   "valid": false,
   "slug": "coingecko",
   "conflicts": [
-    "slug \"coingecko\" is already served by an active registration owned by a different wallet (0xc0a3fb6d3f1f4b54617d29ffbda4663af5f96e2e, registrationId=17). A slug is a miner's identity and only its owner may register it. This will NOT be retried: choose a different slug and re-submit, or have the current owner call deregisterMiner() first."
+    "slug \"coingecko\" is reserved for registrationId=17 (active), owned by a different wallet (0xc0a3fb6d3f1f4b54617d29ffbda4663af5f96e2e). A slug stays with its registration id for life, even after deregistration, and only that id's owner may use it. This will NOT be retried: choose a different slug and re-submit, or have the owner transfer the id to you (offerMiner, then acceptMiner)."
   ],
-  "errors": ["slug \"coingecko\" is already served by ..."],
+  "errors": ["slug \"coingecko\" is reserved for registrationId=17 ..."],
   "api_key_stored": false
 }
 ```
@@ -232,14 +232,18 @@ you send `miner_address`, and reported in `conflicts`:
 ```json
 {
   "conflicts": [
-    "YAML id \"900\" is already in use by active miner \"onchain-intel-miner\". Every miner needs its own id — it is the key requests are routed on, so two miners sharing one id means one of them serves the other's traffic. This will NOT be retried: pick an unused id, re-pin the YAML, and re-submit the registration with updateMiner()."
+    "slug \"5083\" is only digits, and a miner is called by slug or by registration id, so it would take calls meant for registration 5083. This will NOT be retried: choose a slug with a letter in it and re-submit."
   ]
 }
 ```
 
-Re-registering a slug **you** already hold is not a conflict, so passing your
-own `miner_address` is the point — without it the check can't tell your slug
-from someone else's and is skipped entirely.
+Using the slug of an id **you** own is not a conflict, so passing your own
+`miner_address` is the point — without it the check can't tell your slug from
+someone else's and the owner check is skipped. A slug stays reserved for its id
+even after that miner deregistered (see [Your Miner Id](miner-ids.md#your-slug-stays-with-your-id)).
+The YAML `id` is not checked: it is ignored.
+
+With any conflict, no API key is staged or stored.
 
 These are advisory. The chain can change between this call and your
 transaction, and the check at registration remains the authority.

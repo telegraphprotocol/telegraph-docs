@@ -43,7 +43,7 @@ Filter server-side instead of fetching the whole catalog: `GET /api/miners?inten
 
 You can also browse the live miner set and their output on [Anjoman](https://anjoman.ai/).
 
-> Each miner has a numeric `id` — that's the value you put in the request path. The `bittensor-` prefix on some slugs is historical — every provider is a **miner**, whether it's a Bittensor subnet, a hosted model, or a private API.
+> Each miner has a numeric `id`, its on-chain registration id — that's the value you put in the request path. It stays the same for the miner's life. Do not use the `id:` line of a miner's YAML: it is refused with `400 retired_miner_id`. The `bittensor-` prefix on some slugs is historical — every provider is a **miner**, whether it's a Bittensor subnet, a hosted model, or a private API.
 
 ## Step 2: Make a Request — Receive the 402
 
@@ -210,7 +210,7 @@ On `POST /engine/v1/ask`, `result` is read into the Intent's shape; see [Make a 
 
 ```json
 {
-  "miner_id": "190069",
+  "miner_id": "4664",
   "miner_name": "Cp Coinbase",
   "endpoint": "/query",
   "result": { "price_usd": 77648.845 },
@@ -302,7 +302,7 @@ that payment bought.
 }
 ```
 
-`miner` is the miner's on-chain **registration id**, not the `miner_id` in the response body (that one is the id you put in `/engine/v1/ask/{minerId}`).
+`miner` is the miner's on-chain **registration id**, the same number as `miner_id` in the response body and the id you put in `/engine/v1/ask/{minerId}`. A reply from before the node named miners by registration id shows the miner's old YAML id in `miner_id` while its receipt shows the registration id: it is the same miner.
 
 `receipt_hash` identifies **your specific call**, permanently. `tx_hash` does
 not, and the difference matters more here than on any other rail: the facilitator

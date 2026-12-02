@@ -18,7 +18,7 @@ All of them are paid per call, via x402 or from your [escrow](escrow-inference.m
 
 **Engine base URL (testnet):** `https://devnode.telegraphprotocol.com/engine`
 
-> **A note on naming:** parts of the Telegraph API still use `subnet` in field names (`subnet_id`, `subnet_name` on the [Daemon](daemon-signals.md) and [WebSocket](websocket-signals.md) signal feeds). This is legacy naming from when every provider was a Bittensor subnet. Today any provider integrated via YAML is a **miner**. Read `subnet` as "miner" wherever you see it.
+> **A note on naming:** parts of the Telegraph API still use `subnet` in field names (`subnet_id`, `subnet_name` on the [Daemon](daemon-signals.md) and [WebSocket](websocket-signals.md) signal feeds). This is legacy naming from when every provider was a Bittensor subnet. Today any provider integrated via YAML is a **miner**. Read `subnet` as "miner" wherever you see it: a `subnet_id` is a miner's id, its on-chain registration id.
 
 ## Auto-Routed Ask
 
@@ -69,7 +69,7 @@ The endpoint is gated: your first request returns a `402 Payment Required` chall
 
 | Field | Meaning |
 |---|---|
-| `miner_id` / `miner_name` | The miner that served the request: its ID (use it with `POST /engine/v1/ask/{minerId}`) and its display name. May be the fallback rather than the router's first pick. |
+| `miner_id` / `miner_name` | The miner that served the request: its id, which is its on-chain registration id and the same as `miner` in the payment receipt (use it with `POST /engine/v1/ask/{minerId}`), and its display name. May be the fallback rather than the router's first pick. |
 | `endpoint` | The upstream path that was called. |
 | `result` | The answer. When the node can read it into the Intent's response format, `result` has the same keys, in the same order, whichever miner answered (`result_shape` is `intent`). Otherwise it is the miner's raw output (`result_shape` is `raw`). See [The answer's shape](#the-answers-shape). |
 | `result_shape` | `intent` or `raw`. |
@@ -295,7 +295,7 @@ Sending `{"intent": "YOUR_INTENT", "params": {"colour": "red"}}`:
 
 ## Direct Ask
 
-When you already know which miner you want, call it by ID and skip routing. There are two request forms. Pick one; mixing them is refused with `400`.
+When you already know which miner you want, call it by its id and skip routing. A miner's id is its on-chain registration id (`id` in `GET /engine/v1/miners`); the canonical form also takes its slug. There are two request forms. Pick one; mixing them is refused with `400`.
 
 ### Native form: the miner's own request
 
@@ -363,12 +363,14 @@ Errors specific to this form, all before payment:
 |---|---|---|
 | `400` | `intent_required` (with `intents: [...]`) | The miner serves several Intents and you named none. |
 | `400` | `invalid_params`, `no_input_schema` | As above. |
-| `404` | `miner_not_found` | The miner is not registered. |
+| `400` | `retired_miner_id` (with `slug` and `registration_id`) | You sent a miner's YAML `id`, not its registration id. Use the `registration_id` in the error. See [Your Miner Id](../miners/miner-ids.md#calling-a-miner-by-id). |
+| `409` | `ambiguous_miner_id` (with `candidates`) | The number is one miner's registration id and another miner's old YAML id, and both could take the call. Call the first candidate by slug, or use another candidate's `registration_id`. |
+| `404` | `miner_not_found` | No live miner has that id or slug: it is not registered, or it is deregistered. |
 | `429` | `too many requests, slow down` | Same limit as `/ask`. |
 | `503` | `no_compatible_miner` | The miner does not serve the Intent, or none of its endpoints can take the required params. |
 | `500` | Upstream failure | No other miner is tried. The body includes `miner_id` and `intent`. |
 
-Replace `{minerId}` with a miner ID or slug from the [discovery endpoint](x402-inference.md#step-1-discover-available-miners). Miner IDs are not stable across time, so always take them from discovery rather than from an example.
+Replace `{minerId}` with a miner's id (its registration id) or slug from the [discovery endpoint](x402-inference.md#step-1-discover-available-miners). The native form takes the id only. A miner keeps its id for life, but miners come and go, so check it is live in discovery rather than trusting an example.
 
 Rate limits are counted per miner across the whole node, so a `warnings` entry about a rate limit usually means switching to another miner for the same Intent works better than retrying the same one.
 
@@ -400,7 +402,7 @@ That comes back as **`422`**, and **you are not charged**. Your options:
 
 ### The payment gate runs first
 
-Payment is checked before your request is validated, except for the input checks above. An unregistered miner ID or a malformed native body can still come back as `402` rather than `404` or `400`. You are not charged for it, since payment settles only on success, but you cannot probe an endpoint's shape for free. Check your miner ID and endpoint against `/api/miners` before you build the request.
+Payment is checked before your request is validated, except for the input checks above and the miner id checks: an unknown id (`404`), a YAML id (`400 retired_miner_id`), an id that names two miners (`409 ambiguous_miner_id`) and a malformed native body (`400`) are all answered before payment. Other problems can still come back as `402` first. You are not charged for them, since payment settles only on success, but you cannot probe an endpoint's shape for free. Check your miner id and endpoint against `/api/miners` before you build the request.
 
 ## Listing Available Miners
 
@@ -408,7 +410,7 @@ Payment is checked before your request is validated, except for the input checks
 GET /api/miners
 ```
 
-Returns a JSON array of every registered miner: numeric `id`, `slug`, `name`, `endpoints` (path, method, and schema), `supported_intents`, `activation_status`, and `min_price_usdc`. Filter server-side instead of fetching the whole catalog: `?intent=`, `?status=`, and `&limit=` are supported. See [Discover Available Miners](x402-inference.md#step-1-discover-available-miners) for the full field reference.
+Returns a JSON array of every registered miner: `id` (its registration id), `slug`, `name`, `endpoints` (path, method, and schema), `supported_intents`, `activation_status`, and `min_price_usdc`. Filter server-side instead of fetching the whole catalog: `?intent=`, `?status=`, and `&limit=` are supported. See [Discover Available Miners](x402-inference.md#step-1-discover-available-miners) for the full field reference.
 
 ## Available Intents
 

@@ -121,7 +121,7 @@ Pick the function that fits.
 | `createJob(intentId, params, callback)` | your USDC: the price | You do not need a price limit. |
 | `createJobCapped(intentId, params, callback, maxBudget)` | your USDC: all of `maxBudget` | You want protection from a price that rose between your quote and inclusion (reverts `job price above maxBudget`), and want the job able to pay more than one miner. The unused part goes into your escrow when the job ends. |
 | `createJobAndPay(intentId, params, callback, maxBudget)` | your USDC: the price | A dapp pays for its user. `maxBudget` is only a price cap. |
-| `createJobForMiner(intentId, miner, params, callback, maxBudget, payNow)` | your USDC: `maxBudget`, or the price with `payNow` | You want one registered miner tried first. It is never refused or failed over that choice: a miner that does not serve the intent, or does not answer, gives way to the intent's ranked miners. |
+| `createJobForMiner(intentId, miner, params, callback, maxBudget, payNow)` | your USDC: `maxBudget`, or the price with `payNow` | You want one registered miner tried first (`miner` is its registration id, which stays the same for its life). It is never refused or failed over that choice: a miner that does not serve the intent, or does not answer, gives way to the intent's ranked miners. |
 
 `params` is an `OnChainData`:
 

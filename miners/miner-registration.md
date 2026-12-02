@@ -97,7 +97,7 @@ cast send "$USDC" "approve(address,uint256)" "$DIAMOND" 5000000 \
   --rpc-url "$RPC" --private-key "$MINER_PRIVATE_KEY"
 
 # 2. Dry run (free): the same call with `cast call` returns the registrationId
-#    you would get, or the exact revert reason. Nothing is sent.
+#    you would get (your miner id), or the exact revert reason. Nothing is sent.
 cast call "$DIAMOND" \
   "registerMiner(string,bytes32,address,uint256,string[])(uint256)" \
   "$YAML_URL" "$YAML_HASH" "$FEE_ADDRESS" "$MIN_PRICE" \
@@ -127,7 +127,8 @@ The addresses above are the Ethereum Sepolia testnet deployment. The current add
 A miner has **one bond for all its registrations**, priced on the intents they declare together: $1 for the first, $0.10 each up to 9, then $0.07 each. A registration or an update takes only what that bond is short of, in test USDC from the sending wallet. A change that needs less releases the extra.
 
 - **A new registration** of `n` intents takes `quoteMinerBond(intents + n)` minus the USD your bond already covers.
-- **An update** first takes the replaced registration's intents out, then adds the new list. Keeping the same intents costs nothing if your bond already covers them.
+- **An update** first takes the id's old intents out, then adds the new list. Keeping the same intents costs nothing if your bond already covers them.
+- **A re-registration** of an ended id (`reregisterMiner`) costs the same as a new registration.
 
 Read both numbers from the Diamond (USD in 6 decimals; the USDC taken is the same number):
 
@@ -166,7 +167,7 @@ registerMinerFor(
 
 The signature covers every field, so the relayer cannot change your YAML, payout address, price floor or intent list. It can only choose whether to submit. The relayer pays only gas.
 
-Read the nonce you must sign over with `metaTxNonce(yourAddress)`. The EIP-712 domain is `name: "Telegraph"`, `version: "1"`, your chain id, and `verifyingContract:` the **Diamond address**, not a facet. `deregisterMinerFor` and `updateMinerFor` are the relayed versions of those calls.
+Read the nonce you must sign over with `metaTxNonce(yourAddress)`. The EIP-712 domain is `name: "Telegraph"`, `version: "1"`, your chain id, and `verifyingContract:` the **Diamond address**, not a facet. `deregisterMinerFor`, `updateMinerFor` and `reregisterMinerFor` are the relayed versions of those calls.
 
 ## Step 5: Confirm the registration
 
@@ -174,7 +175,7 @@ The transaction emits `MinerRegistered`:
 
 | Field | Description |
 |---|---|
-| `registrationId` | Unique sequential ID for this registration (indexed) |
+| `registrationId` | Your miner id (indexed). It is never given to another miner and stays yours for life: see [Your Miner Id](miner-ids.md) |
 | `miner` | Your registering address (indexed) |
 | `yamlUrl` | The URL you provided |
 | `yamlHash` | The hash you committed |
@@ -182,7 +183,7 @@ The transaction emits `MinerRegistered`:
 | `minPriceUsdc` | Your declared floor price |
 | `supportedIntents` | The intents you declared |
 
-Read the record back with `getMiner(registrationId)`.
+Read the record back with `getMiner(registrationId)`. Keep the id: every API names your miner by it, and the `id:` line in your YAML is ignored.
 
 > **Jobs no longer target your registration id.** An on-chain job names an *intent*, and the protocol picks the best ranked miner for it. A contract can ask for you first with `createJobForMiner(intentId, yourRegistrationId, ...)`, which falls back to the ranked miners if you are down. See [On-Chain Jobs](../using/erc8183-jobs.md).
 
@@ -218,7 +219,7 @@ curl -s https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/<y
   | jq '{count, yamls: [.yamls[] | {registration_id, slug, activation_status}]}'
 ```
 
-This lists every registration, including superseded and deregistered ones. Each `updateMiner` leaves the old entry behind, so sort by `registration_id` and take the highest, or filter on `activation_status`.
+This lists every id the wallet registered, including deregistered and superseded ones. `updateMiner` keeps the same entry, but updates sent before ids were kept for life each left a new id behind, so filter on `activation_status` to find the live one.
 
 ```json
 {
@@ -234,8 +235,8 @@ This lists every registration, including superseded and deregistered ones. Each 
 | `pending` | YAML validated, activating shortly. When [miner validation](miner-validation.md) is enforced, a new miner stays `pending` until every intent passes | Wait. Check progress with `GET /api/miners/{registrationId}/validation` |
 | `unreachable` | The YAML URL didn't answer. `retrying: true` means the node is still trying, every ~5 min up to 5 attempts | Nothing, unless it later becomes `rejected` |
 | `rejected` | Terminal. `rejection_reason` says exactly why. `failed validation for <INTENT>` means an intent failed [miner validation](miner-validation.md#if-an-intent-failed) | Fix the cause, then `updateMiner` |
-| `superseded` | A newer registration took your slug | Use the newer `registrationId` |
-| `deregistered` | Withdrawn on-chain | Re-register if this wasn't intentional |
+| `superseded` | You registered the same slug again under a new id (`registerMiner` instead of `updateMiner`), and the newer id serves it | Use the newer `registrationId` |
+| `deregistered` | Ended on chain. The id and its slug stay yours | Bring it back with `reregisterMiner(id, ...)`. See [Your Miner Id](miner-ids.md#bring-an-ended-id-back) |
 
 A rejection is **not** something you re-register from scratch. Call `updateMiner` with the corrected URL and hash, see [Updating your miner](#updating-your-miner). Validate the fix at [anjoman.ai/dashboard/earn](https://anjoman.ai/dashboard/earn) before spending gas.
 
@@ -260,7 +261,7 @@ Two things **warn** rather than reject, and both are worth acting on:
 - **An endpoint with no `params`.** Legal, but without `params` the node has to guess your field names, which is the most common reason a registered, active miner fails the calls it is sent.
 - **A single endpoint with no `intents`**, when another endpoint has them. That is how you declare a utility endpoint (a health check, an upload-URL helper) that is deliberately not intent-routed.
 
-> **If you registered before these checks existed, nothing happens to you.** They apply when a YAML is registered or re-submitted. You first meet them on your next `updateMiner`. If a re-submission is refused, your **existing registration keeps serving and keeps your slug**.
+> **If you registered before these checks existed, nothing happens to you.** They apply when a YAML is registered or re-submitted. You first meet them on your next `updateMiner`. An update changes your miner in place, so if the node refuses the new YAML (or cannot fetch it), your miner **stops serving until a fixed update loads**. It keeps its id and its slug. Check the new YAML at [anjoman.ai/dashboard/earn](https://anjoman.ai/dashboard/earn) before you send the update.
 
 ### Identity rejections
 
@@ -268,10 +269,12 @@ Two terminal rejections concern identity rather than schema:
 
 | `rejection_reason` says | Meaning | Fix |
 |---|---|---|
-| slug `"x"` is already served by an active registration owned by a different wallet | A slug is a miner's identity; only its owner may register it | Pick a different slug, or have the current owner `deregisterMiner` first |
-| YAML id `"N"` is already in use by active miner `"y"` | `id` is the key requests are routed on. Two miners sharing one would serve each other's traffic | Pick an unused id, re-pin, `updateMiner` |
+| slug `"x"` is reserved for registrationId=N (...), owned by a different wallet | A slug stays with the id that used it, for life, even after deregistration. Only that id's owner may use it | Pick a different slug, or ask the owner to [transfer the id](miner-ids.md#move-an-id-to-another-wallet) to you |
+| slug `"5083"` is only digits | A miner is called by slug or by registration id, so this slug would take calls meant for registration 5083 | Use a slug with a letter in it (`sn5083`), re-pin, `updateMiner` |
 
-Re-registering your own slug is never a clash. A rejected registration stops holding its slug, so fix and re-submit promptly.
+Using your own id's slug is never a clash, and a rejected registration keeps its slug reserved for its id: fix it and send `updateMiner` on the same id.
+
+The YAML `id` is not checked: it is ignored. Rejected earlier with `YAML id "N" is already in use`? That rule is gone. Send `updateMiner` on your id with the same YAML to get back in.
 
 ## Step 7: Scoring and routing
 
@@ -294,12 +297,13 @@ cast send "$DIAMOND" \
 `updateMinerFor(miner, oldRegistrationId, ..., deadline, signature)` is the relayed twin, signed by `miner`, so a relayer can send it and pay the gas.
 
 What happens:
-- The update changes your miner registration data. On-chain, the old registration is replaced and a new `registrationId` is issued; this does not grant ranking seniority or a guaranteed traffic share.
+- The update changes your miner **in place: your id stays the same** (`oldRegistrationId` is your id, and the call returns it). The transaction emits `MinerUpdated(id, id, miner)`. The update does not grant ranking seniority or a guaranteed traffic share.
+- The node keeps serving your old version until the new one loads, then swaps it. If it cannot load the new YAML, your miner stops serving until a fixed update loads (it keeps its id and slug).
 - The bond moves with it. More intents take only the difference in test USDC, and fewer release the extra. If your bond holds less than your intents now cost (for example, you registered before the bond existed), the update takes the shortfall. Approve the Diamond for it first. See [What the bond costs](#what-the-bond-costs).
 - The same intent rule applies. If any intent in the new list is not canonical, or is a prefix, the whole update reverts and your original registration is untouched.
-- Only the address that registered a miner can update or deregister it. There is no admin override.
-- An update from the same wallet that keeps the same slug lifts any disqualification, for every intent the new registration declares, once it is live. See [Disqualified for an Intent?](requalify-miner.md#option-2-updateminer).
-- An update of a live miner from the same wallet, with the same slug, goes live at once. [Miner validation](miner-validation.md#when-it-runs) grades the new registration afterwards and only records the result.
+- Only the wallet that owns the id can update or deregister it. There is no admin override. To move a miner to another wallet, see [Your Miner Id](miner-ids.md#move-an-id-to-another-wallet).
+- An update that keeps the same slug lifts any disqualification, for every intent the updated miner declares, once it is live. See [Disqualified for an Intent?](requalify-miner.md#option-2-updateminer).
+- An update of a live miner goes live at once, even if it changes the slug. [Miner validation](miner-validation.md#when-it-runs) grades it afterwards and only records the result. A new slug starts with no scores.
 
 ### Installing or rotating your API key
 
@@ -364,6 +368,8 @@ cast send "$DIAMOND" "deregisterMiner(uint256)" <registrationId> \
   --rpc-url "$RPC" --private-key "$MINER_PRIVATE_KEY"
 ```
 
+Calls to your miner then answer `404`. The id and its slug stay yours: `reregisterMiner(id, ...)` brings the same id back (see [Your Miner Id](miner-ids.md#bring-an-ended-id-back)). Do not register the slug again with `registerMiner`, which would give you a new id.
+
 Deregistering releases your bond. Withdraw it after 2 days:
 
 ```bash
@@ -388,4 +394,5 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 | `/miner-status` shows `disqualified` for an intent | Not reachable for that intent in 2 epochs in a row | Fix the miner, then [get back in](requalify-miner.md) with `requalifyMiner` |
 | `rejection_reason` starts with `failed validation for` | An intent failed [miner validation](miner-validation.md) while it was enforced | Read `GET <node>/api/miners/<registrationId>/validation`, fix the miner, then `updateMiner` |
 | Upstream returns 401, or requests fail naming a credential | No API key installed for the slug | See [API keys](#installing-or-rotating-your-api-key). Register first |
-| Registration rejected over slug or `id` | Another wallet holds that identity | See [Identity rejections](#identity-rejections) |
+| Registration rejected over the slug | The slug is reserved for another wallet's id, or is only digits | See [Identity rejections](#identity-rejections) |
+| `MinerRegistryFacet: already deregistered` on `updateMiner` | The id is ended | Bring it back with `reregisterMiner`. See [Your Miner Id](miner-ids.md#bring-an-ended-id-back) |

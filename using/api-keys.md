@@ -219,10 +219,10 @@ curl https://backend.telegraphprotocol.com/engine/ask \
 
 Send `query`, or an exact `intent` with its `params` (see [Intents](intents.md)), or both.
 
-**Miner call.** One miner you name, by its id from [the miner list](engine-ask.md#listing-available-miners), with no routing and no fallback, at that miner's price. No budget is sent.
+**Miner call.** One miner you name, by its id (its registration id) from [the miner list](engine-ask.md#listing-available-miners), with no routing and no fallback, at that miner's price. No budget is sent.
 
 ```bash
-curl https://backend.telegraphprotocol.com/engine/ask/32003 \
+curl https://backend.telegraphprotocol.com/engine/ask/2865 \
   -H "Authorization: Bearer $TELEGRAPH_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"intent": "CRYPTO_PRICE_USD", "params": {"symbol": "BTC"}}'
@@ -245,7 +245,7 @@ All three asks (`/agent/chat`, `/engine/ask` and `/engine/ask/{minerId}`) take t
 For an email or Google account, `"paymentMethod": "x402"` with no `network` pays on Solana.
 
 ```bash
-curl https://backend.telegraphprotocol.com/engine/ask/32003 \
+curl https://backend.telegraphprotocol.com/engine/ask/2865 \
   -H "Authorization: Bearer $TELEGRAPH_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"intent": "CRYPTO_PRICE_USD", "params": {"symbol": "BTC"}, "paymentMethod": "x402", "network": "solana"}'
