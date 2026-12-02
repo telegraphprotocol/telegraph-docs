@@ -254,7 +254,7 @@ updateMiner(uint256 oldRegistrationId, string yamlUrl, bytes32 yamlHash,
 - `supportedIntents` **replaces** your list. List every intent you want to keep.
 - The bond follows your intents. Only extra intents cost extra bond, in test USDC. For that, approve the Diamond first. See [What the bond costs](miner-registration.md#what-the-bond-costs).
 - `yamlHash` is the SHA-256 of the raw YAML bytes, with `0x` in front.
-- It costs much more gas than `requalifyMiner`, because it rewrites your record: about 850,000 in a dry run for a miner with 35 intents.
+- It costs much more gas than `requalifyMiner`, because it rewrites your record, and more for each intent. Estimate it with `cast estimate`, using the same arguments as the dry run below.
 
 ```bash
 export DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b

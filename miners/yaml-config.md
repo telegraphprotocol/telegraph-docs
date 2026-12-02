@@ -110,7 +110,7 @@ NODE=https://devnode.telegraphprotocol.com
 MY_SLUG=my-weather-miner
 curl -s "$NODE/engine/validator/v1/miners/$MY_SLUG"
 # {"error":"miner not found"} means it is free.
-# Otherwise .miner.MinerAddress is the wallet that holds it.
+# Otherwise a miner used it (.miner.MinerAddress is a wallet that used it).
 ```
 
 You do not pick an id: the chain gives your miner its registration id when you

@@ -55,7 +55,7 @@ reregisterMiner(uint256 registrationId, string yamlUrl, bytes32 yamlHash,
 - Only the id's current owner can call it, and only while the id is ended.
 - The fields and checks are the same as `registerMiner`. You can use the same YAML or a new one.
 - The bond is taken again, as at registration. Approve the Diamond first. See [What the bond costs](miner-registration.md#what-the-bond-costs).
-- The node validates the id again like a new miner: it stays `pending` until every intent passes. The one exception is a quick restart: if the same wallet deregistered the id while it was live, less than an hour before, it goes live at once and is graded afterwards. See [Miner validation](miner-validation.md#when-it-runs).
+- The node validates the id again like a new miner: it stays `pending` until every intent passes. The one exception is a quick restart: if the same wallet deregistered the id while it was live, less than an hour before, with the same slug, it goes live at once and is graded afterwards. A node restart drops that window, and then it is held like a new miner. See [Miner validation](miner-validation.md#when-it-runs).
 - Install your API key again once it is live. See [API keys](miner-registration.md#installing-or-rotating-your-api-key).
 
 ```bash
@@ -100,8 +100,8 @@ It emits `MinerRegistered` for the same `registrationId`. A wallet that holds no
 
 You can give an id, with its slug, to another user or to your own new wallet. Only an **ended** id can move, because a bond belongs to a wallet and cannot move with it. The new owner posts its own bond when it re-registers.
 
-1. **Claim the id's earnings.** Whatever the id has not claimed when the transfer is accepted is paid to the new owner. Wait until the ledger root that covers your last epoch is active, then claim. See [Getting paid](miner-overview.md#getting-paid).
-2. **Deregister it**, from the owner wallet: `deregisterMiner(id)`. Your bond is released to you. Withdraw it after 2 days with `withdrawMinerBond()`.
+1. **Deregister it**, from the owner wallet: `deregisterMiner(id)`. Your bond is released to you. Withdraw it after 2 days with `withdrawMinerBond()`.
+2. **Wait, then claim the id's earnings.** Whatever the id has not claimed when the transfer is accepted is paid to the new owner. Wait until the ledger root that covers the last epoch the id served is active, then claim with `claimMinerEntitlement`. See [Getting paid](miner-overview.md#getting-paid).
 3. **Offer it**, from the owner wallet: `offerMiner(id, newWallet)`. There is one offer per id: a new offer replaces the old one, and `offerMiner(id, 0x0000000000000000000000000000000000000000)` cancels it. `minerOffer(id)` shows the pending offer.
 4. **Accept it**, from the new wallet: `acceptMiner(id)`. The new wallet is now the owner **and the fee address**, so the id pays it from now on.
 5. **Re-register it**, from the new wallet: `reregisterMiner(id, ...)` with its own YAML, fee address and bond, as in [Bring an ended id back](#bring-an-ended-id-back). It is always validated like a new miner. Then install its own API key.
@@ -212,6 +212,6 @@ The functions on this page, with the Diamond address and chain id, are in [`abi/
 For an AI agent moving an id, the steps are:
 
 1. Read `getMiner(id)`: the first field must be the seller's wallet and `active` must be `false` (else `deregisterMiner(id)` first).
-2. Seller: claim the id's earnings, then `offerMiner(id, buyer)`. Check `minerOffer(id)` returns the buyer.
+2. Seller: wait until the ledger root that covers the last epoch the id served is active, then claim the id's earnings with `claimMinerEntitlement(uint256,uint256,bytes32[])` (not in this ABI file; take `lifetime` and `proof` from `GET /v1/entitlements/miner/{id}`, see [Getting paid](miner-overview.md#getting-paid)). Then `offerMiner(id, buyer)`. Check `minerOffer(id)` returns the buyer.
 3. Buyer: dry-run `acceptMiner(id)` with `eth_call`, then send it. `getMiner(id)` now shows the buyer as owner and fee address.
 4. Buyer: approve the bond, then `reregisterMiner(id, ...)`. Check `GET /api/miners/{id}` until it is `active`.
