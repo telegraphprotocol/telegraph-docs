@@ -101,8 +101,8 @@ It emits `MinerRegistered` for the same `registrationId`. A wallet that holds no
 
 You can give an id, with its slug, to another user or to your own new wallet. Only an **ended** id can move, because a bond belongs to a wallet and cannot move with it. The new owner posts its own bond when it re-registers.
 
-1. **Deregister it**, from the owner wallet: `deregisterMiner(id)`. Your bond is released to you. Withdraw it after 2 days with `withdrawMinerBond()`.
-2. **Wait, then claim the id's earnings.** Whatever the id has not claimed when the transfer is accepted is paid to the new owner. Wait until the ledger root that covers the last epoch the id served is active, then claim with `claimMinerEntitlement`. See [Getting paid](miner-overview.md#getting-paid).
+1. **Deregister it**, from the owner wallet: `deregisterMiner(id)`. Your bond is released to you. Withdraw it with `withdrawMinerBond()` 2 days after your latest release (see [Deregistering](miner-registration.md#deregistering)).
+2. **Wait, then claim the id's earnings.** Whatever the id has not claimed when the transfer is accepted is paid to the new owner. Wait until the last epoch the id served can be claimed, then claim with `claimMinerEntitlement`. See [Claim the last earnings before you offer](#claim-the-last-earnings-before-you-offer).
 3. **Offer it**, from the owner wallet: `offerMiner(id, newWallet)`. There is one offer per id: a new offer replaces the old one, and `offerMiner(id, 0x0000000000000000000000000000000000000000)` cancels it. `minerOffer(id)` shows the pending offer.
 4. **Accept it**, from the new wallet: `acceptMiner(id)`. The new wallet is now the owner **and the fee address**, so the id pays it from now on.
 5. **Re-register it**, from the new wallet: `reregisterMiner(id, ...)` with its own YAML, fee address and bond, as in [Bring an ended id back](#bring-an-ended-id-back). It is always validated like a new miner. Then install its own API key.
@@ -130,6 +130,46 @@ The events are `MinerTransferOffered(registrationId, from, to)` on each offer (`
 
 > [!NOTE]
 > **The slug goes with the id**, with one exception. If you used the same slug on a newer id of yours (a second `registerMiner`), the newest id keeps the slug, so transferring an older id does not move it.
+
+### Claim the last earnings before you offer
+
+What a miner earns in epoch `E` is in the entitlement roots of epoch `E + 1`, not of `E`. The roots of `E` are built when `E` closes. The USDC of `E` is only booked on chain when those roots go live, so the next epoch's roots are the first to include it. The roots of `E + 1` go live at least 15 minutes after `E + 1` ends. On the testnet (3-hour epochs) that is 3 to 7 hours after the id stops serving. The contract does not enforce this wait. The wait protects your own unclaimed earnings.
+
+1. Wait until the node shows the id as `deregistered`. Then note the current epoch. This is `E`, the last epoch the id served.
+
+```bash
+NODE=https://devnode.telegraphprotocol.com
+curl -s "$NODE/api/miners/$REG_ID" | jq -r .miner.activation_status   # deregistered
+curl -s "$NODE/api/epoch" | jq .current_epoch                           # for example 99
+```
+
+2. Wait until `published_epoch` is `E + 1` or more (here 100). It is the epoch of the live entitlement roots:
+
+```bash
+curl -s "$NODE/v1/entitlements" | jq .published_epoch                   # 98: wait
+```
+
+The same number is on chain. It is the second value of `entitlementRoots()`:
+
+```bash
+cast call "$DIAMOND" \
+  "entitlementRoots()((bytes32,uint256,uint256,bytes32,uint256,uint256,bytes32,bytes32),uint256,bool)" \
+  --rpc-url "$RPC"
+# (0x6525bf92…, 130731707 [1.307e8], …)   the live roots
+# 98                                       the epoch they come from
+# true                                     roots are live
+```
+
+3. Read what the id is owed:
+
+```bash
+curl -s "$NODE/v1/entitlements/miner/$REG_ID" | jq '{published_epoch, lifetime, proof}'
+# {"published_epoch": 98, "lifetime": "13656704", "proof": ["0xdaa4b87d…", …]}
+```
+
+- **It returns `lifetime` and `proof`:** claim them with `claimMinerEntitlement`, as in [Getting paid](miner-overview.md#getting-paid). `GET /v1/entitlements/miner/{id}/periods` lists what the id earned in each epoch (`period`).
+- **It returns `404 {"error":"no entitlement in the published roots"}`** while `published_epoch` is `E + 1` or more: the id never earned anything. There is nothing to claim, so offer it now.
+- **The claim reverts `nothing to claim`:** you already claimed everything. Offer it now.
 
 ## Your slug stays with your id
 
@@ -182,15 +222,20 @@ An old reply may show `miner_id: "71083"` while its receipt shows `miner: "4859"
 
 `unsupported intent`, `a prefix is not an intent`, `duplicate intent`, `no intents`, `below min floor` and the `ERC20` bond errors mean the same as at registration. See [Troubleshooting](miner-registration.md#troubleshooting).
 
-`offerMiner` and `acceptMiner`:
+`offerMiner`:
 
 | Revert | What it means | Fix |
 |---|---|---|
-| `MinerRegistryFacet: still active` | Only an ended id can move | `deregisterMiner(id)` first |
-| `MinerRegistryFacet: not the registrant` | The sending wallet does not own the id | Offer from the owner wallet |
-| `MinerRegistryFacet: offer to self` | You offered the id to the wallet that already owns it | Offer it to the new wallet |
 | `MinerRegistryFacet: not found` | No miner was ever registered with that id | Check the id |
-| `MinerRegistryFacet: no offer` | `acceptMiner`: the id is not offered to the sending wallet (no offer, it was cancelled, or it names another wallet) | Ask the owner to call `offerMiner(id, yourWallet)` |
+| `MinerRegistryFacet: not the registrant` | The sending wallet does not own the id | Offer from the owner wallet |
+| `MinerRegistryFacet: still active` | Only an ended id can move | `deregisterMiner(id)` first |
+| `MinerRegistryFacet: offer to self` | You offered the id to the wallet that already owns it | Offer it to the new wallet |
+
+`acceptMiner` has one revert:
+
+| Revert | What it means | Fix |
+|---|---|---|
+| `MinerRegistryFacet: no offer` | The id is not offered to the sending wallet. That covers every case: no offer was made, it was cancelled, it names another wallet, it was already accepted, the owner re-registered the id (which drops the offer), or the id was never registered | Run `minerOffer(id)`. It must return your wallet. If not, ask the owner to call `offerMiner(id, yourWallet)` |
 
 `updateMiner` on an ended id reverts with `MinerRegistryFacet: already deregistered`: use `reregisterMiner`.
 
@@ -213,6 +258,6 @@ The functions on this page, with the Diamond address and chain id, are in [`abi/
 For an AI agent moving an id, the steps are:
 
 1. Read `getMiner(id)`: the first field must be the seller's wallet and `active` must be `false` (else `deregisterMiner(id)` first).
-2. Seller: wait until the ledger root that covers the last epoch the id served is active, then claim the id's earnings with `claimMinerEntitlement(uint256,uint256,bytes32[])` (not in this ABI file; take `lifetime` and `proof` from `GET /v1/entitlements/miner/{id}`, see [Getting paid](miner-overview.md#getting-paid)). Then `offerMiner(id, buyer)`. Check `minerOffer(id)` returns the buyer.
+2. Seller: once `GET /api/miners/{id}` shows `deregistered`, read `current_epoch` from `GET /api/epoch`. Call it `E`. Wait until `published_epoch` in `GET /v1/entitlements` is at least `E + 1`. Then claim the id's earnings with `claimMinerEntitlement(uint256,uint256,bytes32[])` (not in this ABI file; take `lifetime` and `proof` from `GET /v1/entitlements/miner/{id}`; a `404` there means nothing to claim). See [Claim the last earnings before you offer](#claim-the-last-earnings-before-you-offer). Then `offerMiner(id, buyer)`. Check `minerOffer(id)` returns the buyer.
 3. Buyer: dry-run `acceptMiner(id)` with `eth_call`, then send it. `getMiner(id)` now shows the buyer as owner and fee address.
 4. Buyer: approve the bond, then `reregisterMiner(id, ...)`. Check `GET /api/miners/{id}` until it is `active`.

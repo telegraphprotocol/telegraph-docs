@@ -86,7 +86,7 @@ A revoked miner cannot receive new traffic until the next epoch tournament re-sc
 
 **Disqualification lasts longer.** A miner that cannot be reached for an intent's epoch scoring question in 2 epochs in a row (a timeout, a lost connection, `408` or a `5xx`) is disqualified for that intent. A `4xx` scores 0 for that question but does not count. It is not asked, ranked or routed for that intent until its owner fixes it and lifts it on chain. See [Disqualified for an Intent?](requalify-miner.md).
 
-**Validation comes first.** After a new miner registers, the node asks it 5 questions for each intent and grades the answers. The main node enforces it: a miner that fails an intent is rejected. See [Miner Validation and Disqualification](miner-validation.md).
+**Validation comes first.** After a new miner registers, the node asks it up to 5 questions for each intent and grades the answers. The main node enforces it: a miner that fails an intent is rejected. See [Miner Validation and Disqualification](miner-validation.md).
 
 ## What You Need to Become a Miner
 

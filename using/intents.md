@@ -364,8 +364,8 @@ Anyone can propose an intent under an existing prefix. The admin approves it
 
 A proposal posts a **$1 bond in test USDC** (at face value; read it with
 `intentProposalParams()`). It is released when the proposal is approved,
-rejected or withdrawn; withdraw it to your wallet 2 days later with
-`withdrawMinerBond()`. Need test USDC? See
+rejected or withdrawn; withdraw it to your wallet 2 days after the latest
+release to that wallet, with `withdrawMinerBond()`. Need test USDC? See
 [Getting test tokens](../protocol/addresses-and-params.md#getting-test-tokens). Approve the Diamond for it first:
 
 ```bash

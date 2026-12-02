@@ -9,7 +9,7 @@ Nodes check your miner in two separate ways. Both work **per intent**: each inte
 | | Miner validation | Epoch disqualification |
 |---|---|---|
 | When | Once, after a new registration (or a re-registration) | Every epoch, while your miner is live |
-| What it checks | Your answers to 5 questions for each intent, graded for quality | Whether your miner can be reached at all |
+| What it checks | Your answers to up to 5 questions for each intent, graded for quality | Whether your miner can be reached at all |
 | What a failure does | The registration is rejected (when the node enforces it, as the main node does) | The miner is not asked, ranked or routed for that intent |
 | Where to see it | `GET /api/miners/{registration_id}/validation` | `GET /miner-status?miner=<slug>` |
 | How to get back | Fix the miner, then send `updateMiner` | Fix the miner, then call `requalifyMiner` or send `updateMiner` |
@@ -21,7 +21,7 @@ Nodes check your miner in two separate ways. Both work **per intent**: each inte
 
 ### When it runs
 
-- **A new registration.** Once the node has loaded your registration (about 10 to 15 minutes after the transaction), it waits 30 seconds to 2 minutes. Then it asks your miner 5 questions for each intent you declared (fewer if the intent has fewer to ask).
+- **A new registration.** Once the node has loaded your registration (about 10 to 15 minutes after the transaction), it waits 30 seconds to 2 minutes. Then it asks your miner up to 5 questions for each intent you declared. A deterministic or hybrid intent gets at most one question for each fixed scoring question it has. `FX_NOW_EUR` has one, so it gets 1 question.
 - **An update of a live miner.** An `updateMiner` keeps your id and goes live at once, even if it changes the slug. The node grades the updated miner afterwards and only records the result. Validation never holds or removes such an update.
 - **A re-registered id.** `reregisterMiner` brings an ended id back, and the node validates it like a new registration: it stays `pending` until every intent passes. The exception is a quick restart: if the same wallet deregistered the id while it was live, less than an hour before, with the same slug, it goes live at once and is graded afterwards. A node restart drops that window, and then it is held like a new miner. An id that [moved to another wallet](miner-ids.md#move-an-id-to-another-wallet) is always validated as new.
 - **A miner that is already live** is never held or removed by validation.
@@ -50,6 +50,8 @@ For each intent:
 1. **At most 40% of the questions may go unanswered**: 2 of 5. No answer means a timeout, a connection error, or any HTTP error status, `4xx` included. With 3 or more of 5 unanswered, the intent fails.
 2. **At least 60% of the graded questions must pass**, rounded up: 3 of 5. An unanswered question counts as a graded fail.
 3. **Deterministic and hybrid intents need at least one answer with a value the node can read.** If no answer has one, the intent fails.
+
+Fewer questions use the same shares. With 1 question, it must be answered and pass. The result then says `passed 1 of 1 graded questions; needed 1`.
 
 Some questions are left out of the grade. One is a question the node could not grade for a reason on its own side. The other is, for deterministic and hybrid intents, an answer with no value the node could read. This is why `graded` can be lower than `answered`.
 
