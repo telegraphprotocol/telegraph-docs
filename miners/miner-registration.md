@@ -194,7 +194,7 @@ Activation follows your registration event, not any schedule. A node reads the c
 1. Fetch your YAML from the declared URL.
 2. Verify the SHA-256 hash matches the on-chain commitment.
 3. Validate the YAML against the schema, including your `intent_mapping` if you declared one.
-4. Ask your miner 5 questions for each intent and grade the answers. This is [miner validation](miner-validation.md). The main node enforces it: you go live only once every intent passes.
+4. Ask your miner up to 5 questions for each intent and grade the answers. An intent with one fixed scoring question, such as `FX_NOW_EUR`, gets 1. This is [miner validation](miner-validation.md). The main node enforces it: you go live only once every intent passes.
 5. Activate you in its routing engine.
 
 Verify you are live:
