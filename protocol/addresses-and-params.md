@@ -81,7 +81,7 @@ cast call $DIAMOND "minerBondParams()(uint256,uint256,uint256,uint256,uint256)" 
 
 A miner has one bond for all its registrations. A registration or update takes only what that bond is short of: `quoteMinerBond(n)` prices `n` intents, and `minerBondOf(address)` shows the intents, USD and USDC a miner's bond holds. See [What the bond costs](../miners/miner-registration.md#what-the-bond-costs).
 
-A released bond is withdrawn with `withdrawMinerBond()` once its 2-day delay has passed; `releasedMinerBond(address)` shows the amount and when it unlocks.
+A released bond is withdrawn with `withdrawMinerBond()` 2 days after the latest release to that wallet. Each new release restarts the 2 days for everything released to the wallet and not yet withdrawn. `releasedMinerBond(address)` shows the amount and when it unlocks.
 
 ### Network Configuration
 
@@ -185,7 +185,7 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | New-miner grace allocation | No guaranteed grace period or reserved traffic share; activation, eligibility and current routing determine participation |
 | Miner routing | Determined per intent by the eligible ranking, availability and fallback routing; no fixed public percentage is guaranteed |
 | Miner id | The registration id, for life: `updateMiner` keeps it, `reregisterMiner` brings an ended id back, `offerMiner` / `acceptMiner` move an ended id to another wallet. Never reused; the slug stays reserved for it ([Your Miner Id](../miners/miner-ids.md)) |
-| Deregistration | Immediate; the bond is released and can be withdrawn after 2 days (`withdrawMinerBond()`). The id and its slug stay the owner's |
+| Deregistration | Immediate; the bond is released and can be withdrawn 2 days after the latest release to the wallet (`withdrawMinerBond()`). The id and its slug stay the owner's |
 | Evaluator adapter registration bond | $0.10 in test USDC (`entityBonds()`); returned in full on deregistration, never slashed |
 | Intent proposal bond | $1 in test USDC (`intentProposalParams()`); returned when the proposal is approved or rejected |
 

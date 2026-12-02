@@ -112,6 +112,8 @@ cast send "$DIAMOND" \
   --rpc-url "$RPC" --private-key "$MINER_PRIVATE_KEY"
 ```
 
+> **Dry run says `ERC20: insufficient allowance` right after you approved?** A public RPC can answer from a server that has not seen your approve yet. Wait a minute and run the dry run again.
+
 The addresses above are the Ethereum Sepolia testnet deployment. The current addresses are always in [Addresses & Parameters](../protocol/addresses-and-params.md).
 
 | Parameter | Description |
@@ -299,7 +301,7 @@ cast send "$DIAMOND" \
 `updateMinerFor(miner, oldRegistrationId, ..., deadline, signature)` is the relayed twin, signed by `miner`, so a relayer can send it and pay the gas.
 
 What happens:
-- The update changes your miner **in place: your id stays the same** (`oldRegistrationId` is your id, and the call returns it). The transaction emits `MinerUpdated(id, id, miner)`. The update does not grant ranking seniority or a guaranteed traffic share.
+- The update changes your miner **in place: your id stays the same** (`oldRegistrationId` is your id, and the call returns it). The transaction emits `MinerUpdated(id, id, miner)`. It also emits `MinerRegistered`, `IntentRegistered` and `MinerBondSet` for the same id. They do not mean a new miner. The update does not grant ranking seniority or a guaranteed traffic share.
 - The node keeps serving your old version until the new one loads, then swaps it. If it cannot load the new YAML, your miner stops serving until a fixed update loads (it keeps its id and slug).
 - The bond moves with it. More intents take only the difference in test USDC, and fewer release the extra. If your bond holds less than your intents now cost (for example, you registered before the bond existed), the update takes the shortfall. Approve the Diamond for it first. See [What the bond costs](#what-the-bond-costs).
 - The same intent rule applies. If any intent in the new list is not canonical, or is a prefix, the whole update reverts and your original registration is untouched.
@@ -372,9 +374,19 @@ cast send "$DIAMOND" "deregisterMiner(uint256)" <registrationId> \
 
 Calls to your miner then answer `404`. The id and its slug stay yours: `reregisterMiner(id, ...)` brings the same id back (see [Your Miner Id](miner-ids.md#bring-an-ended-id-back)). Do not register the slug again with `registerMiner`, which would give you a new id.
 
-Deregistering releases your bond. Withdraw it after 2 days:
+Deregistering releases your bond. Withdraw it 2 days after the **latest** release to your wallet:
+
+- All USDC released to one wallet waits together, with one unlock time.
+- Each new release restarts the 2 days for all of it. A release comes from a deregistration, an update to fewer intents, or an adapter or intent-proposal bond coming back.
+- Example: a wallet that deregisters one id at 07:06 and another at 07:31 can withdraw both 2 days after 07:31, not part of it after 07:06.
+
+Check the amount and the unlock time, then withdraw:
 
 ```bash
+cast call "$DIAMOND" "releasedMinerBond(address)(uint256,uint64)" "$ME" --rpc-url "$RPC"
+# 2000000 [2e6]          USDC released to you, 6 decimals (2 USDC)
+# 1796369448 [1.796e9]   unlock time, unix seconds: 4 Dec 2026 07:30:48 UTC (date -u -d @1796369448)
+
 cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINER_PRIVATE_KEY"
 ```
 
@@ -383,7 +395,7 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `ERC20: transfer amount exceeds balance` | The wallet holds less test USDC than the bond takes. This happens on an update too, when the bond holds less than your intents cost | Work out the amount ([What the bond costs](#what-the-bond-costs)), top up test USDC, and send again |
-| `ERC20: insufficient allowance` | The Diamond is approved for less than the bond takes | `approve` the Diamond for at least that amount in test USDC (Step 4) |
+| `ERC20: insufficient allowance` | The Diamond is approved for less than the bond takes. Right after an approve, it can also mean the RPC has not seen the approve yet | `approve` the Diamond for at least that amount in test USDC (Step 4). If you just approved, wait a minute and try again |
 | `bond above maxBond` | `registerMinerFor` and `updateMinerFor` only: the bond is more than the signed `maxBond` | Sign again with a higher `maxBond` ([Registering from a wallet that holds no gas](#registering-from-a-wallet-that-holds-no-gas)) |
 | `MinerRegistryFacet: unsupported intent` | One of your intents isn't canonical | Check each with `isCanonicalIntent(string)` |
 | `MinerRegistryFacet: a prefix is not an intent` | You listed a family such as `FX_NOW` | List the intent, for example `FX_NOW_EUR` |
@@ -399,3 +411,5 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 | Upstream returns 401, or requests fail naming a credential | No API key installed for the slug | See [API keys](#installing-or-rotating-your-api-key). Register first |
 | Registration rejected over the slug | The slug is reserved for another wallet's id, or is only digits | See [Identity rejections](#identity-rejections) |
 | `MinerRegistryFacet: already deregistered` on `updateMiner` | The id is ended | Bring it back with `reregisterMiner`. See [Your Miner Id](miner-ids.md#bring-an-ended-id-back) |
+| `bond still locked` on `withdrawMinerBond()` | Less than 2 days since the latest release to this wallet | Wait until the unlock time from `releasedMinerBond(address)` ([Deregistering](#deregistering)) |
+| `no released bond` on `withdrawMinerBond()` | Nothing is released to this wallet, or it was already withdrawn | Send from the wallet that deregistered. Check `releasedMinerBond(address)` |

@@ -875,7 +875,8 @@ you're bringing back, gets its own fresh registration ID.
 ### What it costs
 
 A $0.10 bond in test USDC plus gas to register; gas to deregister. Deregistering
-releases the bond in full; withdraw it after 2 days with `withdrawMinerBond()`.
+releases the bond in full; withdraw it 2 days after the latest release to your
+wallet, with `withdrawMinerBond()`.
 Nothing is ever slashed.
 
 ## Tips for building a good evaluator adapter
