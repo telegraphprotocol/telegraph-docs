@@ -133,7 +133,7 @@ The events are `MinerTransferOffered(registrationId, from, to)` on each offer (`
 
 ### Claim the last earnings before you offer
 
-What a miner earns in epoch `E` can be claimed once the entitlement roots of epoch `E + 1` are live. They go live at least 15 minutes after epoch `E + 1` ends. On the testnet (3-hour epochs) that is 3 to 7 hours after the id stops serving. The contract does not enforce this wait. The wait protects your own unclaimed earnings.
+What a miner earns in epoch `E` is in the entitlement roots of epoch `E + 1`, not of `E`. The roots of `E` are built when `E` closes. The USDC of `E` is only booked on chain when those roots go live, so the next epoch's roots are the first to include it. The roots of `E + 1` go live at least 15 minutes after `E + 1` ends. On the testnet (3-hour epochs) that is 3 to 7 hours after the id stops serving. The contract does not enforce this wait. The wait protects your own unclaimed earnings.
 
 1. Wait until the node shows the id as `deregistered`. Then note the current epoch. This is `E`, the last epoch the id served.
 
