@@ -294,7 +294,7 @@ promoted or rejected. The candidates stay `pending`, nothing is charged against
 their attempts, and there is no time limit. This happens when:
 
 - the intent has no frozen evaluation-pool snapshot for the round yet;
-- fewer than 5 different contributors have material in it;
+- fewer than 3 different contributors have material in it;
 - the sample has fewer than 10 usable pairs;
 - no epoch has been confirmed since the last registration in the round; or
 - the node does not classify the intent as judgment or hybrid.
@@ -407,8 +407,8 @@ export WASM_FEE_ADDRESS=0xYourPayoutAddress
 # Your hosted, runnable endpoint (see "The runnable endpoint" below).
 export WASM_RUNNABLE_URL="https://your-host.example/runnable"
 
-# Let the Diamond take the $5 bond in test USDC (6 decimals: 5000000 = 5 USDC).
-cast send "$USDC" "approve(address,uint256)" "$DIAMOND" 5000000 \
+# Let the Diamond take the $0.10 bond in test USDC (6 decimals: 100000 = 0.10 USDC).
+cast send "$USDC" "approve(address,uint256)" "$DIAMOND" 100000 \
   --rpc-url "$RPC" --private-key "$AUTHOR_PRIVATE_KEY"
 
 # Dry run (free): returns the registrationId you would get, or the revert reason.
@@ -444,11 +444,11 @@ Hash the bytes you are actually going to serve, not a local copy you might edit
 afterwards. The safest order is: upload, then `curl` it back down and hash
 *that*.
 
-Registering posts a **$5 bond in test USDC** (at face value; read it with
+Registering posts a **$0.10 bond in test USDC** (at face value; read it with
 `entityBonds()`), plus gas. To get test USDC, see
 [Getting test tokens](../protocol/addresses-and-params.md#getting-test-tokens). The bond is returned in full when you deregister and
 is never slashed. Approve the Diamond for it first, as above, or the call reverts
-with `ERC20: insufficient allowance` (or `ERC20: transfer amount exceeds balance` if the wallet holds less than 5 USDC). The Diamond's address is on the
+with `ERC20: insufficient allowance` (or `ERC20: transfer amount exceeds balance` if the wallet holds less than 0.10 USDC). The Diamond's address is on the
 [Addresses & Parameters](../protocol/addresses-and-params.md) page.
 
 ### The runnable endpoint
@@ -874,7 +874,7 @@ you're bringing back, gets its own fresh registration ID.
 
 ### What it costs
 
-A $5 bond in test USDC plus gas to register; gas to deregister. Deregistering
+A $0.10 bond in test USDC plus gas to register; gas to deregister. Deregistering
 releases the bond in full; withdraw it after 2 days with `withdrawMinerBond()`.
 Nothing is ever slashed.
 

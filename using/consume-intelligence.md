@@ -42,13 +42,14 @@ Every request is paid, so you need a wallet with test funds on Ethereum Sepolia:
   (`10000000` is 10 USDC). The public RPC can show the old balance for a few
   seconds after a transaction; wait and read it again.
 
-A request costs $0.01 per miner whose answer it uses, and is paid per call with
-[x402](x402-inference.md), or from a balance you deposit once with
-[escrow](escrow-inference.md). Send `max_budget_usdc` with every routed request:
-it makes a [multi-miner ask](engine-ask.md#multi-miner-asks-max_budget_usdc),
-which asks the next ranked miners for whatever the first answer missed. Without a
-payment, every request answers `402 Payment Required` with the price; that is
-expected. More detail: [Getting test tokens](../protocol/addresses-and-params.md#getting-test-tokens).
+A request costs $0.01 per miner whose answer it uses. Pay from a balance you
+deposit once on the Diamond with [escrow](escrow-inference.md), or per call with
+[x402](x402-inference.md) on Base Sepolia or Solana Devnet. There is no x402 on
+Ethereum Sepolia. Send `max_budget_usdc` with every routed request: it makes a
+[multi-miner ask](engine-ask.md#multi-miner-asks-max_budget_usdc), which asks
+the next ranked miners for whatever the first answer missed. Only escrow can pay
+a budget. Without a payment, every request answers `402 Payment Required` with
+the price; that is expected. More detail: [Getting test tokens](../protocol/addresses-and-params.md#getting-test-tokens).
 
 > [!NOTE]
 > Requests are public. The question you ask appears in the public

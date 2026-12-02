@@ -13,7 +13,7 @@ These are the live contract addresses on Ethereum Sepolia as verified on-chain.
 | **Diamond (Port)** | `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` (deployed at block 12151179) |
 | **USDC (test token)** | `0xcc194e1a843B658526D0D5C431f670028582Ae17`: anyone can mint it (`mint(address to, uint256 amount)`), or claim it from the [Anjoman faucet](https://anjoman.ai/dashboard/faucet) |
 | **Treasury** | `0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e`, also the Diamond's owner |
-| **x402 payment receiver (EVM)** | `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`, the Diamond itself, for Ethereum Sepolia payments |
+| **x402 payment receiver (EVM)** | The Treasury, `0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e`, on Base Sepolia (`eip155:84532`). There is no x402 on Ethereum Sepolia; pay there with [escrow](../using/escrow-inference.md) |
 
 > **Every call goes to the Diamond.** Escrow, jobs, miner and adapter registration, intents and rewards are all functions on the one Diamond address above. If a call reverts with an unknown selector, you are pointing at an old address.
 
@@ -21,9 +21,10 @@ These are the live contract addresses on Ethereum Sepolia as verified on-chain.
 
 > **MACHINA on this Diamond.** It has no MACHINA token set (`machinaToken()` returns the zero address) and its bonds (miner, adapter and intent proposal) are paid in test USDC at face value, so the MACHINA token, pool and EmissionMinter rows are removed from the table.
 
-> The Diamond is where x402 payments land. You don't need to hardcode it: every
-> `402` response carries the address to pay in `accepts[].payTo`, and that is
-> the value your client should use.
+> Escrow payments go to the Diamond. x402 payments go to the Treasury on Base
+> Sepolia, or to a Telegraph wallet on Solana Devnet. Do not hard-code either:
+> every `402` response carries the address to pay in `accepts[].payTo`, and that
+> is the value your client should use.
 
 Every address above is readable from the Diamond itself, which is the source of truth if this table ever drifts:
 
@@ -61,9 +62,9 @@ Read the current bond amounts from the Diamond (`minerBondParams()`, `entityBond
 ```bash
 export DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b
 cast call $DIAMOND "entityBonds()(uint64,uint64,uint256,uint256)" --rpc-url $RPC
-# 5000000 [5e6]      adapter bond in USD (6 decimals)
+# 100000 [1e5]       adapter bond in USD (6 decimals)
 # 1000000 [1e6]      contributor bond in USD
-# 5000000 [5e6]      adapter bond in USDC base units ($5)
+# 100000 [1e5]       adapter bond in USDC base units ($0.10)
 # 1000000 [1e6]      contributor bond in USDC base units ($1)
 ```
 
@@ -99,7 +100,7 @@ A released bond is withdrawn with `withdrawMinerBond()` once its 2-day delay has
 |---|---|
 | **HTTP API** | `https://devnode.telegraphprotocol.com` |
 | **WebSocket** | `wss://devnode.telegraphprotocol.com/engine/ws` |
-| **x402 Facilitator** | `https://facilitator.x402.rs` |
+| **x402 Facilitator** | `https://facilitator.payai.network` |
 
 Engine and Daemon are the same node, reached via `/engine` and `/daemon` path prefixes on the HTTP API base above (e.g. `https://devnode.telegraphprotocol.com/engine/v1/ask`) — not separate services.
 
@@ -164,7 +165,7 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Shared Foundation Model | `minicheck-deberta-v3-large`, manifest SHA-256 `675c4647469e021e184631ad5bf2b68ca518fcdc192100eee439a420a757300c`, 512 tokens; [current model inventory](../scoring/current-models.md) |
 | Evaluator adapter package | A safetensors LoRA delta, LoRA rank at most 16, at most 64 MiB (6.8 MB at rank 8) |
 | Adapter remote check | 15 public pairs (up to 30 texts) at your runnable URL, at least 70% in the right order, within 30 minutes |
-| Evaluation Pool minimum contributors | 5 per Intent |
+| Evaluation Pool minimum contributors | 3 per Intent (`min_submitters` in `GET /api/evalpool/status`) |
 | Testing Cohort size | 10% of active Validators |
 | Internal Audit Fee | 2% of epoch Validator emission pool |
 | Spot check frequency | About once per Intent per hour on average (node default; a node operator can change it with `SPOT_CHECK_INTERVAL_SECONDS`) |
@@ -185,7 +186,7 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Miner routing | Determined per intent by the eligible ranking, availability and fallback routing; no fixed public percentage is guaranteed |
 | Miner id | The registration id, for life: `updateMiner` keeps it, `reregisterMiner` brings an ended id back, `offerMiner` / `acceptMiner` move an ended id to another wallet. Never reused; the slug stays reserved for it ([Your Miner Id](../miners/miner-ids.md)) |
 | Deregistration | Immediate; the bond is released and can be withdrawn after 2 days (`withdrawMinerBond()`). The id and its slug stay the owner's |
-| Evaluator adapter registration bond | $5 in test USDC (`entityBonds()`); returned in full on deregistration, never slashed |
+| Evaluator adapter registration bond | $0.10 in test USDC (`entityBonds()`); returned in full on deregistration, never slashed |
 | Intent proposal bond | $1 in test USDC (`intentProposalParams()`); returned when the proposal is approved or rejected |
 
 ### Demand Multiplier Tiers

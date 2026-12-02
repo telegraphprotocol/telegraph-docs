@@ -29,7 +29,7 @@ Start here, then follow the link for the one you want.
 |---|---|---|---|---|---|
 | **Who picks the miner** | Engine's LLM router | You | Engine's LLM router | n/a, pushed to you | Protocol, by intent (or you, with `createJobForMiner`) |
 | **You need** | USDC + x402 client, *or* funded escrow | USDC + x402 client, *or* funded escrow | Wallet + ≥ $1 escrow | Wallet + ≥ $1 escrow | USDC in your wallet, with the Diamond approved |
-| **How you pay** | Per call, x402, or from [escrow](escrow-inference.md); a budget for a multi-miner ask | Per call, x402, or from [escrow](escrow-inference.md) | The miner's price per call, from escrow; a budget for a multi-miner ask | Per delivered signal, from escrow | `jobBasePrice` from your wallet |
+| **How you pay** | Per call, x402, or from [escrow](escrow-inference.md); a budget for a multi-miner ask (escrow only) | Per call, x402, or from [escrow](escrow-inference.md) | The miner's price per call, from escrow; a budget for a multi-miner ask | Per delivered signal, from escrow | `jobBasePrice` from your wallet |
 | **Answer arrives** | In the response, in the Intent's shape | In the response (raw, or shaped for the canonical form) | As stream events | Pushed, on the Daemon's cycle | Callback + on-chain state |
 | **Synchronous** | Yes | Yes | Yes | No | No |
 | **Fresh result** | Yes | Yes | Yes | Yes (Daemon-generated) | Yes |
@@ -61,24 +61,25 @@ import { ExactEvmScheme } from "@x402/evm";
 import { privateKeyToAccount } from "viem/accounts";
 
 const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
-  schemes: [{ network: "eip155:11155111",
+  schemes: [{ network: "eip155:84532",
               client: new ExactEvmScheme(privateKeyToAccount(process.env.EVM_PRIVATE_KEY)) }],
-  spendControls: { allowedAssets: [{ network: "eip155:11155111",
-    asset: "0xcc194e1a843B658526D0D5C431f670028582Ae17", maxAmountPerPayment: "260000" }] },
+  spendControls: { allowedAssets: [{ network: "eip155:84532",
+    asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", maxAmountPerPayment: "50000" }] },
 });
 
 const res = await fetchWithPayment("https://devnode.telegraphprotocol.com/engine/v1/ask", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  // max_budget_usdc: a multi-miner ask that may cost up to $0.26, first call included.
-  body: JSON.stringify({ query: "What is the current price of Bitcoin?", max_budget_usdc: 260000 }),
+  body: JSON.stringify({ query: "What is the current price of Bitcoin?" }),
 });
 ```
 
-The library handles the `402` challenge, signs, and retries. The `spendControls`
-block lets it pay with the testnet USDC, up to the ask's budget. What the used
-miners did not cost is credited to your escrow. See
-[Multi-miner asks](engine-ask.md#multi-miner-asks-max_budget_usdc). Doing it by hand is
+The library handles the `402` challenge, signs, and retries. It pays one call
+with Circle's test USDC on Base Sepolia (`eip155:84532`). The `spendControls`
+block caps each payment at $0.05. On the testnet node x402 cannot pay a budget,
+and there is no x402 on Ethereum Sepolia. For a
+[multi-miner ask](engine-ask.md#multi-miner-asks-max_budget_usdc)
+(`max_budget_usdc`), pay from [escrow](escrow-inference.md). Doing it by hand is
 covered in [Pay per Request (x402)](x402-inference.md) — read it before you try,
 because a malformed payment comes back as a bare `402`, indistinguishable from
 not having paid at all.

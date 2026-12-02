@@ -52,11 +52,11 @@ Returns a paginated list of signals. Each item is a stored result:
         "interest_score": 7.4
       },
       "routing": {
-        "subnet_id": "18",
-        "subnet_name": "bittensor-sn18-zeus",
-        "miner_slug": "bittensor-sn18-zeus",
-        "reasoning": "Weather risk question — routed to Zeus for meteorological forecasting.",
-        "intent": "WEATHER_FORECAST"
+        "subnet_id": "4320",
+        "subnet_name": "Open-Meteo Forecast",
+        "miner_slug": "wxf-openmeteo",
+        "reasoning": "Weather risk question — routed to Open-Meteo Forecast for the forecast.",
+        "intent": "WEATHER_FORECAST_GENERAL"
       },
       "execution": {
         "result": { "...miner output..." },

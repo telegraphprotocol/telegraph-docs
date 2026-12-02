@@ -107,7 +107,7 @@ These are answered before any payment is taken, and nothing is charged:
 Send `max_budget_usdc` with every routed ask. It is how Telegraph completes an answer: when the first miner's answer misses a field, or part of your question belongs to another intent, the node asks the next ranked miners for what is missing. Without it the ask is a single-miner ask: if the first answer is incomplete, nothing more is tried.
 
 - **The number** is the most the ask may cost, in μUSDC, its first call included. It must be at least one call (the flat price, `10000` = $0.01) and at most one call plus the node's per-ask cap. The live testnet node allows $0.25 on top of the first call, so **`260000` is the most it takes today**. Out of range is `400 invalid request body`, before payment.
-- **Payment.** The `402` quotes the budget. **From escrow**, you sign for the budget; it is held while the ask runs, the calls whose answers are used are billed, and the rest of the hold is released. **By x402 on Ethereum Sepolia** (the network that pays the Diamond), you pay the budget up front; the unused part is credited to your escrow at the next ledger root. x402 on Base Sepolia or Solana Devnet pays a wallet off the Diamond, so a budgeted ask paid there is refused with `400` ("max_budget_usdc needs escrow ... or x402 paid to the diamond") before the payment settles, and nothing is charged.
+- **Payment.** The `402` quotes the budget. Pay it **from escrow**: you sign for the budget, it is held while the ask runs, the calls whose answers are used are billed, and the rest of the hold is released. x402 cannot pay a budget on the testnet node. Its networks (Base Sepolia, Solana Devnet) pay a Telegraph wallet off the Diamond, so the unused part could not be credited back. A budgeted ask paid by x402 is refused with `400` ("max_budget_usdc needs escrow ... or x402 paid to the diamond") before the payment settles, and nothing is charged.
 - **Billing.** The first call is billed what it would be without a budget. Each other miner whose answer the result uses is billed its own price from the rest of the budget, one row per paid call. A call that failed, or whose answer was not used, is not billed. A miner whose price the rest cannot cover is not called.
 - **When the budget runs out**, you get what was obtained, with `fulfillment` saying what is missing.
 
@@ -325,8 +325,8 @@ The reply is the miner's raw output. It carries `result_shape: "raw"` to say so,
 
 ```json
 {
-  "miner_id": "104",
-  "miner_name": "litellm",
+  "miner_id": "83",
+  "miner_name": "Telegraph Groq LPU Miner",
   "result": { "...miner's raw output..." },
   "result_shape": "raw",
   "cost_usd": 0.01,
@@ -410,7 +410,7 @@ Payment is checked before your request is validated, except for the input checks
 GET /api/miners
 ```
 
-Returns a JSON array of every registered miner: `id` (its registration id), `slug`, `name`, `endpoints` (path, method, and schema), `supported_intents`, `activation_status`, and `min_price_usdc`. Filter server-side instead of fetching the whole catalog: `?intent=`, `?status=`, and `&limit=` are supported. See [Discover Available Miners](x402-inference.md#step-1-discover-available-miners) for the full field reference.
+Returns a JSON array of every registered miner: `id` (its registration id), `slug`, `name`, `endpoints` (each with `path`, `method` and `description`), `input_schema` and `output_schema` (when the miner declares them), `supported_intents`, `activation_status`, and `min_price_usdc`. Filter server-side instead of fetching the whole catalog: `?intent=`, `?status=`, and `&limit=` are supported. See [Discover Available Miners](x402-inference.md#step-1-discover-available-miners) for the full field reference.
 
 ## Available Intents
 

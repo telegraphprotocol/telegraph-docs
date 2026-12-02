@@ -182,7 +182,7 @@ Anjoman keeps the context, so the question can be short. A new topic starts a ne
 node scripts/anjoman.mjs auto "What is Bitcoin trading at?"
 node scripts/anjoman.mjs auto --intent CRYPTO_PRICE_USD --params '{"symbol":"BTC"}'
 node scripts/anjoman.mjs miner crypto-kraken "BTC price"
-node scripts/anjoman.mjs miner 377 --endpoint /price --method GET --payload '{"symbol":"BTC"}'
+node scripts/anjoman.mjs miner 2865 --endpoint /query --method GET --payload '{"venue":"kraken","pair":"BTC-USD"}'
 ```
 
 The reply is the answer's fields, then **Status**, **Intent**, **Miner**, **Cost** and **Receipt**. `--json` prints it as one object. These need version 0.2.0 or later of the skill.
