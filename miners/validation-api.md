@@ -14,7 +14,7 @@ runs when you paste a YAML into it. The web interface is the easier path if you
 have a browser; this page is the API behind it, for scripts and agents.
 
 > [!WARNING]
-> `POST https://anjoman.ai/dashboard/validate` answers `404`, so
+> `POST https://anjoman.ai/dashboard/validate` answers `405`, so
 > the calls on this page do not work. Use the web interface, or register and
 > read the node's verdict with `GET /api/miners/{registrationId}` (see
 > [If it isn't there](miner-registration.md#if-it-isnt-there)). The rules and
@@ -324,9 +324,8 @@ curl -X POST http://localhost:8080/miner-dispatcher/validate \
 | `401` | Missing or wrong `X-Internal-Secret` |
 | `503` | `INTERNAL_SECRET` is not configured on that node, so the endpoint refuses to serve at all |
 
-A public node's `/miner-dispatcher/validate` will return `401` to you. Use
-`https://anjoman.ai/dashboard/validate` instead — it is the same
-check, proxied.
+A public node's `/miner-dispatcher/validate` will return `401` to you. See the
+note at the top of this page for what to use instead.
 
 ## Next Steps
 

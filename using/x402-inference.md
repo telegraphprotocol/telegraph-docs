@@ -101,7 +101,7 @@ Decode the `PAYMENT-REQUIRED` header (base64 → JSON) to see the payment option
       "amount": "10000",
       "payTo": "G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix",
       "maxTimeoutSeconds": 60,
-      "extra": { "feePayer": "C7ckEzH4varMpBQsaD9bJZSCnWVyk4zAKYA85spuuNbR" }
+      "extra": { "feePayer": "2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4" }
     },
     { "scheme": "escrow", "...": "see Pay from Escrow" }
   ]
@@ -202,7 +202,7 @@ PAYMENT-SIGNATURE: <base64-encoded-payment-payload>
 {"intent":"CRYPTO_PRICE_USD","params":{"symbol":"BTC"}}
 ```
 
-The node forwards the payment proof to its x402 facilitator (`https://facilitator.x402.rs` on the testnet) for verification. On success, the miner is called.
+The node forwards the payment proof to its x402 facilitator (`https://facilitator.payai.network` on the testnet) for verification. On success, the miner is called.
 
 ## Step 5: Receive the Response
 

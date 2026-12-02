@@ -123,7 +123,7 @@ requalifyMiner(uint256 registrationId, string intent)
 - It emits `MinerRequalified(uint256 indexed registrationId, address indexed miner, string intent)`. Nodes lift the disqualification when they see it.
 
 > [!WARNING]
-> **Send it to the Diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`.** The function lives in the facet `0x49C208B5FB1c4D9C08F0F98a9547C45D7027e956`, but never call the facet itself. It has no miner data and always reverts `not the owner`.
+> **Send it to the Diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`.** The function lives in a facet, but never call a facet itself. It has no miner data and always reverts `not the owner`. An upgrade can move the function to a new facet. To see the current facet, run `cast call 0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b "facetAddress(bytes4)(address)" 0x84175488 --rpc-url https://ethereum-sepolia-rpc.publicnode.com`.
 
 ### With Etherscan (no code)
 
@@ -136,7 +136,7 @@ requalifyMiner(uint256 registrationId, string intent)
 If Etherscan or your wallet says the transaction will fail, do not send it. Look up the reason in [Revert messages](#revert-messages).
 
 > [!WARNING]
-> **Always use the Diamond's Write as Proxy tab.** Do not open the page of the facet (`0x49C208B5FB1c4D9C08F0F98a9547C45D7027e956`) or of the implementation that Etherscan shows for the proxy (`0x55AD34542b7e924e34fD30b2663151343B40741c`). That implementation only lists the functions. A call sent to either address never reaches your registration.
+> **Always use the Diamond's Write as Proxy tab.** Do not open the page of the facet or of the implementation that Etherscan shows for the proxy. That implementation only lists the functions. A call sent to either address never reaches your registration. Both addresses can change when the Diamond is upgraded. To see the current implementation, run `cast implementation 0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b --rpc-url https://ethereum-sepolia-rpc.publicnode.com`.
 
 ### With cast
 

@@ -29,7 +29,7 @@ On an anonymous connection the server greets you as soon as the socket opens, be
 
 Read and discard it. If your client pairs each reply with the last message it sent, this greeting shifts every response by one — your `ping` appears to return the miner catalogue. Match on the `type` field instead of on arrival order.
 
-Every other action, including `ask` and `ask_direct`, requires a verified wallet (see the actions table in Step 2). `ask`/`ask_direct` are billed against your escrow per call — see [How `ask` and `ask_direct` are billed](#how-ask-and-askdirect-are-billed).
+Every other action, including `ask` and `ask_direct`, requires a verified wallet (see the actions table in Step 2). `ask`/`ask_direct` are billed against your escrow per call — see [How `ask` and `ask_direct` are billed](#how-ask-and-ask_direct-are-billed).
 
 **Wallet-authenticated connections** unlock `ask`, `ask_direct`, subscriptions, and escrow-based signal delivery. Connect with your EVM address as a query parameter:
 
@@ -102,7 +102,7 @@ ws.on("message", async (buf) => {
     const signature = await account.signMessage({ message: msg.data.message });
     send({ action: "wallet_verify", signature });
   } else if (msg.type === "connected") {
-    send({ action: "subscribe", intents: ["NEWS_HEADLINES_GENERAL"], spend_limit_usdc: 50000 });
+    send({ action: "subscribe", intents: ["WEB_SEARCH_GENERAL"], spend_limit_usdc: 50000 });
     setInterval(() => send({ action: "ping" }), 240000);
   }
 });
@@ -111,7 +111,10 @@ ws.on("close", (code, reason) => { console.log("closed", code, reason.toString()
 
 You should see `wallet_challenge`, `wallet_verified`, `connected` and
 `subscribed`, then nothing until the Daemon's next cycle pushes a `result` (see
-[Understanding the Daemon Cycle](#understanding-the-daemon-cycle)). With `cast`
+[Understanding the Daemon Cycle](#understanding-the-daemon-cycle)). On the
+testnet node the Daemon produces `WEB_SEARCH_GENERAL` results most hours. To
+choose other intents, run the command in [Step 2](#step-2-subscribe-to-intents).
+With `cast`
 instead of viem, `cast wallet sign --private-key $KEY "$MESSAGE"` makes the same
 signature.
 
@@ -214,7 +217,7 @@ An `ask` streams these messages, in this order: `received`, `routing`, `routed`
 `result` message has no `signal_hash`; keep the `receipt_hash` from the
 `receipt` instead.
 
-**They are not free.** No x402 payment is charged at the WebSocket layer — instead each call is billed against your on-chain escrow. See [How `ask` and `ask_direct` are billed](#how-ask-and-askdirect-are-billed).
+**They are not free.** No x402 payment is charged at the WebSocket layer — instead each call is billed against your on-chain escrow. See [How `ask` and `ask_direct` are billed](#how-ask-and-ask_direct-are-billed).
 
 ### Pre-request validation on `ask` and `ask_direct`
 
@@ -227,7 +230,7 @@ as their HTTP equivalents, and they behave the same way as those:
   regardless:
 
   ```json
-  { "action": "ask_direct", "subnet_id": "18", "method": "POST",
+  { "action": "ask_direct", "subnet_id": "83", "method": "POST",
     "endpoint": "/chat", "payload": { "...": "..." },
     "acknowledge_warnings": true }
   ```
@@ -259,10 +262,10 @@ When the Daemon produces a result matching your subscribed Intents, it's pushed 
     "category": "CLIMATE",
     "question": "Will Riyadh experience temperatures above 40°C?",
     "routing": {
-      "subnet_id": "18",
-      "subnet_name": "bittensor-sn18-zeus",
-      "miner_slug": "zeus",
-      "reasoning": "Routed to SN18 Zeus for weather forecasting",
+      "subnet_id": "4320",
+      "subnet_name": "Open-Meteo Forecast",
+      "miner_slug": "wxf-openmeteo",
+      "reasoning": "Routed to Open-Meteo Forecast for weather forecasting",
       "intent": "WEATHER_FORECAST_GENERAL"
     },
     "execution": {
@@ -336,7 +339,7 @@ Every billed delivery is followed by a `receipt` message. It arrives **after** t
     "receipt_hash": "0xa8f605342196a831aa12a43656dfa672b120deb56f2f1dd745dbb5610cb9be89",
     "rail": "ws",
     "payer": "0xyourwallet…",
-    "miner": "377",
+    "miner": "280",
     "intent": "WEATHER_CHECK_TEMPERATURE",
     "amount_uusdc": "10000",
     "epoch_id": 314,

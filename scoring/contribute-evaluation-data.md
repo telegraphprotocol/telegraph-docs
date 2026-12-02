@@ -34,9 +34,11 @@ per row, and you don't choose it.
 | **Ranking** | The question miners are asked when a judgment intent is ranked each epoch, and the truth sources a deterministic or hybrid intent's reference value comes from. | Miners, since they have to answer it. |
 
 An intent's questions are used only once the pool holds material from **at
-least 5 different contributors**. Samples draw evenly across contributors, so no
-single contributor can dominate a test. Truth sources have no such minimum: one
-is enough for an intent to be scored.
+least 3 different contributors** (`min_submitters` in the
+[status](#checking-your-rows) reply). Samples draw evenly across contributors,
+so no single contributor can dominate a test. Truth sources have the same
+minimum. An intent is scored against its truth sources only once they come from
+at least 3 different contributors.
 
 Rows are never shown back. The endpoints on this page return counts, states and
 row identities, never row content.
@@ -134,7 +136,7 @@ Use `--data-binary`, not `-d`. `curl -d` strips the newlines, so the node hashes
 different bytes than you signed and the upload fails with `signer_mismatch`.
 
 Uploads change the live pool, so check your file before you send it. The adapter
-kit's data check ([`--check-data`](train-a-scoring-adapter.md#step-2-train)) reads
+kit's data check ([`--check-data`](train-a-scoring-adapter.md#2-train)) reads
 the same rows and runs in seconds. Before you upload, look at the intent's pool
 with `GET /api/evalpool/status?intent_id=<INTENT>` (see
 [Checking your rows](#checking-your-rows)).

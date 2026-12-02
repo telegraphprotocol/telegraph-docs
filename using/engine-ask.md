@@ -325,8 +325,8 @@ The reply is the miner's raw output. It carries `result_shape: "raw"` to say so,
 
 ```json
 {
-  "miner_id": "104",
-  "miner_name": "litellm",
+  "miner_id": "83",
+  "miner_name": "Telegraph Groq LPU Miner",
   "result": { "...miner's raw output..." },
   "result_shape": "raw",
   "cost_usd": 0.01,
@@ -410,7 +410,7 @@ Payment is checked before your request is validated, except for the input checks
 GET /api/miners
 ```
 
-Returns a JSON array of every registered miner: `id` (its registration id), `slug`, `name`, `endpoints` (path, method, and schema), `supported_intents`, `activation_status`, and `min_price_usdc`. Filter server-side instead of fetching the whole catalog: `?intent=`, `?status=`, and `&limit=` are supported. See [Discover Available Miners](x402-inference.md#step-1-discover-available-miners) for the full field reference.
+Returns a JSON array of every registered miner: `id` (its registration id), `slug`, `name`, `endpoints` (each with `path`, `method` and `description`), `input_schema` and `output_schema` (when the miner declares them), `supported_intents`, `activation_status`, and `min_price_usdc`. Filter server-side instead of fetching the whole catalog: `?intent=`, `?status=`, and `&limit=` are supported. See [Discover Available Miners](x402-inference.md#step-1-discover-available-miners) for the full field reference.
 
 ## Available Intents
 

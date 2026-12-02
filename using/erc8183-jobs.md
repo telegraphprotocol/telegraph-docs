@@ -156,7 +156,9 @@ event JobCreated(
     bytes32 intentId,
     address callback,
     uint256 miner,        // 0, or the registration id you asked for
-    OnChainData params    // your request
+    OnChainData params,   // your request
+    uint256 budget,       // USDC taken from your wallet: maxBudget (createJobCapped, or createJobForMiner without payNow), else the price
+    uint256 fee           // always 0, kept so the signature does not change
 );
 ```
 
@@ -164,7 +166,7 @@ The node reads your request from this event. It does not re-read the transaction
 
 ### Price
 
-**You do not choose the budget.** The job is priced by the protocol, scaled by the [demand multiplier](../protocol/addresses-and-params.md#demand-multiplier-tiers) for the target Intent's 24-hour volume, and debited when the transaction runs. Read the base price with `cast call $DIAMOND "getJobBasePrice()(uint256)"`. A miner's `min_price_usdc` is not used for job pricing. Amounts are not in the event; read them with `getJob`:
+**You do not choose the budget.** The job is priced by the protocol, scaled by the [demand multiplier](../protocol/addresses-and-params.md#demand-multiplier-tiers) for the target Intent's 24-hour volume, and debited when the transaction runs. Read the base price with `cast call $DIAMOND "getJobBasePrice()(uint256)"`. A miner's `min_price_usdc` is not used for job pricing. The event carries only `budget`, the USDC the job took. Read the other amounts with `getJob`:
 
 ```bash
 cast call $DIAMOND \
@@ -344,7 +346,7 @@ TX=$(cast send $DIAMOND \
   --rpc-url $RPC --private-key $KEY --json | jq -r .transactionHash)
 
 # the job id is the first indexed topic of JobCreated
-JOB_ID=$(cast receipt $TX --json --rpc-url $RPC | jq -r '.logs[] | select(.topics[0]=="'$(cast sig-event "JobCreated(uint256,address,bytes32,address,uint256,(address[],uint256[],string[],bool[]))")'") | .topics[1]' | xargs cast to-dec)
+JOB_ID=$(cast receipt $TX --json --rpc-url $RPC | jq -r '.logs[] | select(.topics[0]=="'$(cast sig-event "JobCreated(uint256,address,bytes32,address,uint256,(address[],uint256[],string[],bool[]),uint256,uint256)")'") | .topics[1]' | xargs cast to-dec)
 echo $JOB_ID
 
 # 4. watch it: state 1 = resolved, 2 = cancelled or failed

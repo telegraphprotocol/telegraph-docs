@@ -168,7 +168,7 @@ A served request returns `X-PAYMENT-RESPONSE` (base64 JSON) carrying the standar
   "receipt_hash": "0xf2d3ec3113cc8e284ea988cba134d93351ee9f28a8358f4b6575a917b2a09591",
   "rail": "escrow",
   "payer": "0xyourwallet…",
-  "miner": "377",
+  "miner": "2864",
   "intent": "CRYPTO_PRICE_USD",
   "amount_uusdc": "10000",
   "epoch_id": 314,

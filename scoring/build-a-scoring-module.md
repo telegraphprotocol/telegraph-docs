@@ -294,7 +294,7 @@ promoted or rejected. The candidates stay `pending`, nothing is charged against
 their attempts, and there is no time limit. This happens when:
 
 - the intent has no frozen evaluation-pool snapshot for the round yet;
-- fewer than 5 different contributors have material in it;
+- fewer than 3 different contributors have material in it;
 - the sample has fewer than 10 usable pairs;
 - no epoch has been confirmed since the last registration in the round; or
 - the node does not classify the intent as judgment or hybrid.

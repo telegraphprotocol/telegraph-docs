@@ -99,7 +99,7 @@ A released bond is withdrawn with `withdrawMinerBond()` once its 2-day delay has
 |---|---|
 | **HTTP API** | `https://devnode.telegraphprotocol.com` |
 | **WebSocket** | `wss://devnode.telegraphprotocol.com/engine/ws` |
-| **x402 Facilitator** | `https://facilitator.x402.rs` |
+| **x402 Facilitator** | `https://facilitator.payai.network` |
 
 Engine and Daemon are the same node, reached via `/engine` and `/daemon` path prefixes on the HTTP API base above (e.g. `https://devnode.telegraphprotocol.com/engine/v1/ask`) — not separate services.
 
@@ -164,7 +164,7 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Shared Foundation Model | `minicheck-deberta-v3-large`, manifest SHA-256 `675c4647469e021e184631ad5bf2b68ca518fcdc192100eee439a420a757300c`, 512 tokens; [current model inventory](../scoring/current-models.md) |
 | Evaluator adapter package | A safetensors LoRA delta, LoRA rank at most 16, at most 64 MiB (6.8 MB at rank 8) |
 | Adapter remote check | 15 public pairs (up to 30 texts) at your runnable URL, at least 70% in the right order, within 30 minutes |
-| Evaluation Pool minimum contributors | 5 per Intent |
+| Evaluation Pool minimum contributors | 3 per Intent (`min_submitters` in `GET /api/evalpool/status`) |
 | Testing Cohort size | 10% of active Validators |
 | Internal Audit Fee | 2% of epoch Validator emission pool |
 | Spot check frequency | About once per Intent per hour on average (node default; a node operator can change it with `SPOT_CHECK_INTERVAL_SECONDS`) |

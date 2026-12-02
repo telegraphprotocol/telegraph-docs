@@ -160,14 +160,15 @@ registerMinerFor(
   address feeAddress,
   uint256 minPriceUsdc,
   string[] supportedIntents,
+  uint256 maxBond,            // the most test USDC the bond can take from `miner` (6 decimals)
   uint256 deadline,           // unix seconds; the signature dies after this
   bytes   signature           // EIP-712, signed by `miner`
 )
 ```
 
-The signature covers every field, so the relayer cannot change your YAML, payout address, price floor or intent list. It can only choose whether to submit. The relayer pays only gas.
+The signature covers every field, so the relayer cannot change your YAML, payout address, price floor, intent list or bond limit. It can only choose whether to submit. The relayer pays only gas. Your wallet (`miner`) pays the bond. If the bond is more than `maxBond`, the call reverts with `bond above maxBond`.
 
-Read the nonce you must sign over with `metaTxNonce(yourAddress)`. The EIP-712 domain is `name: "Telegraph"`, `version: "1"`, your chain id, and `verifyingContract:` the **Diamond address**, not a facet. `deregisterMinerFor`, `updateMinerFor` and `reregisterMinerFor` are the relayed versions of those calls.
+Read the nonce you must sign over with `metaTxNonce(yourAddress)`. The EIP-712 domain is `name: "Telegraph"`, `version: "1"`, your chain id, and `verifyingContract:` the **Diamond address**, not a facet. The signed type is `RegisterMiner(address miner,string yamlUrl,bytes32 yamlHash,address feeAddress,uint256 minPriceUsdc,string[] supportedIntents,uint256 maxBond,uint256 nonce,uint256 deadline)`. `deregisterMinerFor`, `updateMinerFor` and `reregisterMinerFor` are the relayed versions of those calls.
 
 ## Step 5: Confirm the registration
 
@@ -312,7 +313,7 @@ Your API key is **not** part of your YAML and needs no on-chain update. You repl
 **1. Request a challenge**, naming the key you will install by its keccak256 fingerprint. Send the fingerprint, never the key:
 
 ```bash
-NODE=https://your-node.example
+NODE=https://devnode.telegraphprotocol.com
 SLUG=your-miner-slug
 KEY_HASH=$(cast keccak "your-new-api-key")
 
@@ -382,6 +383,7 @@ cast send "$DIAMOND" "withdrawMinerBond()" --rpc-url "$RPC" --private-key "$MINE
 |---|---|---|
 | `ERC20: transfer amount exceeds balance` | The wallet holds less test USDC than the bond takes. This happens on an update too, when the bond holds less than your intents cost | Work out the amount ([What the bond costs](#what-the-bond-costs)), top up test USDC, and send again |
 | `ERC20: insufficient allowance` | The Diamond is approved for less than the bond takes | `approve` the Diamond for at least that amount in test USDC (Step 4) |
+| `bond above maxBond` | `registerMinerFor` and `updateMinerFor` only: the bond is more than the signed `maxBond` | Sign again with a higher `maxBond` ([Registering from a wallet that holds no gas](#registering-from-a-wallet-that-holds-no-gas)) |
 | `MinerRegistryFacet: unsupported intent` | One of your intents isn't canonical | Check each with `isCanonicalIntent(string)` |
 | `MinerRegistryFacet: a prefix is not an intent` | You listed a family such as `FX_NOW` | List the intent, for example `FX_NOW_EUR` |
 | `registration opens when the migration closes` | The network is mid-migration | Existing miners were imported. New registrations open when the admin closes the migration |
