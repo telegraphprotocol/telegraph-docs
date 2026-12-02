@@ -53,7 +53,7 @@ export NODE=https://devnode.telegraphprotocol.com
 cast send $USDC "approve(address,uint256)" $DIAMOND 2000000 --rpc-url $RPC --private-key $KEY
 cast send $DIAMOND "depositUSDC(uint256)" 2000000 --rpc-url $RPC --private-key $KEY
 curl -s $NODE/v1/ledger/account/$YOUR_ADDRESS | jq '{deposited, balance, available}'
-# "2000000" each on a fresh wallet; x402 leftovers are credited to the same balance
+# "2000000" each on a fresh wallet
 ```
 
 > Balances on the previous Diamond (`0x3624…b99b`) do not carry over. Deposit again on this one.
@@ -69,7 +69,7 @@ curl -s $NODE/v1/ledger/account/$YOUR_ADDRESS
 | Field | Meaning |
 |---|---|
 | `deposited`, `withdrawn` | On chain |
-| `charged`, `credited` | In the node's newest ledger root: your asks, and x402 leftovers credited back |
+| `charged`, `credited` | In the node's newest ledger root: what your asks were charged, and what was credited back to you |
 | `unbilled` | Usage billed but not in a root yet |
 | `balance` | `deposited + credited − charged − withdrawn` |
 | `available` | `balance − unbilled −` any withdrawal request: what asks may still spend. This is the number the node checks |
@@ -78,7 +78,7 @@ curl -s $NODE/v1/ledger/account/$YOUR_ADDRESS
 
 Amounts are μUSDC as decimal strings. On chain, `ledgerAccount(address)` returns `(deposited, withdrawn, requested, requestedAt)`.
 
-> An x402 payment whose request failed after the payment settled, or the unused part of a budgeted x402 ask, is credited to this same balance at the next epoch close (your `credited`), so you can spend it here. See [When a Paid Request Fails](x402-inference.md#when-a-paid-request-fails).
+> On the testnet node, x402 payments do not reach this balance. A failed x402 request's payment is not credited here, and x402 cannot pay a budgeted ask. See [Payment Networks](x402-inference.md#payment-networks).
 
 > There is no on-chain debt. Usage a root could not charge yet stays `unbilled` and counts against `available` until a later root charges it.
 

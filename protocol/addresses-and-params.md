@@ -13,7 +13,7 @@ These are the live contract addresses on Ethereum Sepolia as verified on-chain.
 | **Diamond (Port)** | `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b` (deployed at block 12151179) |
 | **USDC (test token)** | `0xcc194e1a843B658526D0D5C431f670028582Ae17`: anyone can mint it (`mint(address to, uint256 amount)`), or claim it from the [Anjoman faucet](https://anjoman.ai/dashboard/faucet) |
 | **Treasury** | `0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e`, also the Diamond's owner |
-| **x402 payment receiver (EVM)** | `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`, the Diamond itself, for Ethereum Sepolia payments |
+| **x402 payment receiver (EVM)** | The Treasury, `0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e`, on Base Sepolia (`eip155:84532`). There is no x402 on Ethereum Sepolia; pay there with [escrow](../using/escrow-inference.md) |
 
 > **Every call goes to the Diamond.** Escrow, jobs, miner and adapter registration, intents and rewards are all functions on the one Diamond address above. If a call reverts with an unknown selector, you are pointing at an old address.
 
@@ -21,9 +21,10 @@ These are the live contract addresses on Ethereum Sepolia as verified on-chain.
 
 > **MACHINA on this Diamond.** It has no MACHINA token set (`machinaToken()` returns the zero address) and its bonds (miner, adapter and intent proposal) are paid in test USDC at face value, so the MACHINA token, pool and EmissionMinter rows are removed from the table.
 
-> The Diamond is where x402 payments land. You don't need to hardcode it: every
-> `402` response carries the address to pay in `accepts[].payTo`, and that is
-> the value your client should use.
+> Escrow payments go to the Diamond. x402 payments go to the Treasury on Base
+> Sepolia, or to a Telegraph wallet on Solana Devnet. Do not hard-code either:
+> every `402` response carries the address to pay in `accepts[].payTo`, and that
+> is the value your client should use.
 
 Every address above is readable from the Diamond itself, which is the source of truth if this table ever drifts:
 

@@ -12,12 +12,11 @@ This page covers payment. For request and result shapes, see [Make a Request](en
 
 ## What You Need
 
-- USDC on one of the networks the node accepts. Pick one:
-  - **Ethereum Sepolia** (`0xcc194e1a843B658526D0D5C431f670028582Ae17`). It is a test token: claim it from the [Anjoman faucet](https://anjoman.ai/dashboard/faucet), or mint it directly with `cast send 0xcc194e1a843B658526D0D5C431f670028582Ae17 "mint(address,uint256)" <yourAddress> 10000000 --rpc-url https://ethereum-sepolia-rpc.publicnode.com --private-key <key>` (10 USDC).
+- USDC on a network the node offers for x402. The testnet node offers two:
   - **Base Sepolia**: Circle's test USDC (`0x036CbD53842c5426634e7929541eC2318f3dCF7e`), free from the [Circle faucet](https://faucet.circle.com).
   - **Solana Devnet**: Circle's devnet USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`), from the same faucet.
 
-  Base Sepolia and Solana payments go to a Telegraph wallet, not the Diamond; see [Payment Networks](#payment-networks) for what that changes. A [multi-miner ask](engine-ask.md#multi-miner-asks-max_budget_usdc) (`max_budget_usdc`) must be paid on Ethereum Sepolia, or from escrow.
+  There is **no x402 on Ethereum Sepolia**: the node's facilitator does not support it. To pay on Ethereum Sepolia, use [escrow](escrow-inference.md): deposit test USDC on the Diamond once, then sign for each call. x402 payments go to a Telegraph wallet, not the Diamond. See [Payment Networks](#payment-networks) for what that changes. A [multi-miner ask](engine-ask.md#multi-miner-asks-max_budget_usdc) (`max_budget_usdc`) must be paid from escrow.
 - An x402 client library to sign the payment — the [`@x402/*` packages](https://github.com/x402-foundation/x402) (`@x402/fetch`, `@x402/core`, `@x402/evm`) are what the [Telegraph MCP server](mcp-server.md) uses. Install them in a new folder:
   ```bash
   mkdir telegraph-x402 && cd telegraph-x402
@@ -78,15 +77,6 @@ Decode the `PAYMENT-REQUIRED` header (base64 → JSON) to see the payment option
   "accepts": [
     {
       "scheme": "exact",
-      "network": "eip155:11155111",
-      "asset": "0xcc194e1a843B658526D0D5C431f670028582Ae17",
-      "amount": "10000",
-      "payTo": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
-      "maxTimeoutSeconds": 60,
-      "extra": { "name": "USD Coin", "version": "2" }
-    },
-    {
-      "scheme": "exact",
       "network": "eip155:84532",
       "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
       "amount": "10000",
@@ -117,9 +107,11 @@ curl -s -D - -o /dev/null -X POST https://devnode.telegraphprotocol.com/engine/v
   | grep -i '^payment-required' | cut -d' ' -f2 | tr -d '\r' | base64 -d | jq .
 ```
 
-The `amount` field is in 6-decimal USDC units — `10000` = $0.01. Different miners charge different amounts. An ask with `max_budget_usdc` is quoted its budget instead (`260000` for the largest budget the testnet node takes).
+The `amount` field is in 6-decimal USDC units — `10000` = $0.01. Different miners charge different amounts. An ask with `max_budget_usdc` is quoted its budget instead (`260000` for the largest budget the testnet node takes). Only the `escrow` entry can pay a budget.
 
-There is one `exact` entry per network; pay on whichever you hold USDC on. Each entry's `extra` object holds what the signature needs — `{"name": "USD Coin", "version": "2"}` for the Ethereum Sepolia test USDC, `{"name": "USDC", "version": "2"}` for Circle's on Base Sepolia. The SDK reads it for you. The second entry, `escrow`, is the other way to pay; see [Pay from Escrow](escrow-inference.md).
+There is one `exact` entry per network: Base Sepolia and Solana Devnet on the testnet node. Pay on whichever you hold USDC on. Each entry's `extra` object holds what the signature needs: `{"name": "USDC", "version": "2"}` for Circle's USDC on Base Sepolia, and the `feePayer` for Solana. The SDK reads it for you. The last entry, `escrow`, is the other way to pay; see [Pay from Escrow](escrow-inference.md).
+
+Read the networks from the `accepts` array of the `402` you get. Do not hard-code them: a node can offer other networks than the ones on this page.
 
 The response **body** carries a shorter summary of the same options, meant for humans reading a failed call:
 
@@ -130,9 +122,10 @@ The response **body** carries a shorter summary of the same options, meant for h
     {
       "scheme": "exact",
       "price": "$0.01",
-      "network": "eip155:11155111",
-      "payTo": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b"
+      "network": "eip155:84532",
+      "payTo": "0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e"
     },
+    { "scheme": "exact", "...": "Solana Devnet" },
     { "scheme": "escrow", "...": "..." }
   ]
 }
@@ -158,14 +151,14 @@ import { privateKeyToAccount } from "viem/accounts";
 const account = privateKeyToAccount(process.env.EVM_PRIVATE_KEY);
 
 const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
-  schemes: [{ network: "eip155:11155111", client: new ExactEvmScheme(account) }],
-  // The testnet USDC is not one of the library's built-in tokens, so allow it. maxAmountPerPayment caps each payment
-  // (260000 = $0.26, the budget of the ask below).
+  // Pay with Circle's test USDC on Base Sepolia.
+  schemes: [{ network: "eip155:84532", client: new ExactEvmScheme(account) }],
+  // Caps each payment at 50000 = $0.05.
   spendControls: {
     allowedAssets: [{
-      network: "eip155:11155111",
-      asset: "0xcc194e1a843B658526D0D5C431f670028582Ae17",
-      maxAmountPerPayment: "260000",
+      network: "eip155:84532",
+      asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      maxAmountPerPayment: "50000",
     }],
   },
 });
@@ -174,8 +167,8 @@ const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
 const res = await fetchWithPayment("https://devnode.telegraphprotocol.com/engine/v1/ask", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  // max_budget_usdc: a multi-miner ask that may cost up to $0.26, first call included.
-  body: JSON.stringify({ intent: "CRYPTO_PRICE_USD", params: { symbol: "BTC" }, max_budget_usdc: 260000 }),
+  // No max_budget_usdc: x402 pays one call. A budget needs escrow.
+  body: JSON.stringify({ intent: "CRYPTO_PRICE_USD", params: { symbol: "BTC" } }),
 });
 console.log(res.status, await res.json());
 
@@ -184,9 +177,9 @@ const receipt = res.headers.get("x-telegraph-receipt");
 if (receipt) console.log(JSON.parse(Buffer.from(receipt, "base64").toString()));
 ```
 
-To pay on **Base Sepolia** instead, use `eip155:84532` as the network and `0x036CbD53842c5426634e7929541eC2318f3dCF7e` as the asset in both places above. For **Solana Devnet**, use the Solana exact scheme from `@x402/svm` with a Solana keypair and the network `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`.
+To pay on **Solana Devnet** instead, use the Solana exact scheme from `@x402/svm` with a Solana keypair and the network `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`.
 
-You should see `200` and the answer (see [Step 5](#step-5-receive-the-response)), then the receipt. Each run pays $0.26 of your USDC up front; what the miners whose answers were used did not cost is credited to your [escrow](escrow-inference.md) at the next ledger root, where it pays for later asks or can be withdrawn. Without `max_budget_usdc` a run pays one call, $0.01, and nothing more is tried. Without the `spendControls` block, recent versions of `@x402/fetch` refuse to pay with `All payment requirements were rejected by spendControls: only default assets or entries in spendControls.allowedAssets are allowed`. Nothing is paid in that case.
+You should see `200` and the answer (see [Step 5](#step-5-receive-the-response)), then the receipt. Each run pays one call, $0.01, from your Base Sepolia USDC. One miner answers; nothing is filled in from the next ranked miners. Do not add `max_budget_usdc` to an x402 ask. The node refuses it with `400 invalid request body` (`max_budget_usdc needs escrow (scheme "escrow") or x402 paid to the diamond: the unused budget cannot be credited back on this network; nothing was charged`) before any payment. For a multi-miner ask, pay from [escrow](escrow-inference.md).
 
 Use a library rather than hand-rolling the payload. The signature is EIP-712 typed data over the token's own domain, not a plain `transfer` call. A payload that is not valid base64 JSON gets `400 {"error":"Invalid payment"}`; a payload that does not verify gets a bare `402`, indistinguishable from having sent no payment at all. The quickest working setup is the [MCP server](mcp-server.md), which bundles this client and pays for you.
 
@@ -240,16 +233,9 @@ Keep this if you need to audit or dispute the payment later.
 
 Requests that fail the input checks (`400 invalid_params`, `400 invalid request body` before payment, `404 miner_not_found` on the canonical direct form) are refused before you pay.
 
-Once you send a valid payment, it settles on chain **before** the miner is called. If the request then fails (the miner is down, times out or answers an error status), the node returns an error status and your payment is **not lost**: it is credited to your escrow balance on the Diamond, and since nothing was delivered, it is never charged. You can spend it on later calls with the [escrow scheme](escrow-inference.md), or [withdraw it](escrow-inference.md#withdrawing). Check it with:
+Once you send a valid payment, it settles on chain **before** the miner is called. If the request then fails (the miner is down, times out or answers an error status), the node returns an error status.
 
-```bash
-curl -s https://devnode.telegraphprotocol.com/v1/ledger/account/$YOUR_ADDRESS | jq '{credited, available}'
-# in 6-decimal units: 10000 = $0.01
-```
-
-The credit is folded into your ledger leaf (`credited`) at the next epoch close, and shows here once that root is built.
-
-This applies to **Ethereum Sepolia** payments, which reach the Diamond. A **Base Sepolia** or **Solana Devnet** payment goes to a Telegraph wallet on that chain, so a failed request's payment is **not** moved into your escrow. It is recorded with its transaction hash; ask the team for a refund.
+An x402 payment goes to a Telegraph wallet on Base Sepolia or Solana Devnet, not to the Diamond. So a failed request's payment is **not** credited to your escrow balance. It is recorded with its transaction hash; ask the team for a refund.
 
 One case is billed: a miner that answers `200` with an error message inside its answer counts as delivered. Read `result` and `field_status` before you trust an answer.
 
@@ -294,11 +280,11 @@ that payment bought.
   "miner": "4664",
   "intent": "CRYPTO_PRICE_USD",
   "amount_uusdc": "10000",
-  "epoch_id": 1954,
+  "epoch_id": 0,
   "settlement": "onchain",
-  "chain": "eip155:11155111",
-  "tx_hash": "0xd85136a9…",
-  "timestamp": 1793504275
+  "chain": "eip155:84532",
+  "tx_hash": "0x10668c88…",
+  "timestamp": 1796193774
 }
 ```
 
@@ -316,20 +302,30 @@ It is the same object, field for field, that the
 so you can handle all three identically.
 
 Only a delivered `200` carries one. A payment that settled but whose request then
-failed bills you no consumption, so there is nothing to receipt; the amount is in
-your escrow balance (see [When a Paid Request Fails](#when-a-paid-request-fails)).
+failed bills you no consumption, so there is nothing to receipt. See
+[When a Paid Request Fails](#when-a-paid-request-fails) for what happens to the payment.
+
+`epoch_id` is `0` on an x402 receipt: the payment is not on the Diamond's books,
+so no epoch charges it.
 
 ## Payment Networks
 
-| Network | CAIP-2 Identifier | USDC Contract |
-|---|---|---|
-| Ethereum Sepolia (testnet) | `eip155:11155111` | `0xcc194e1a843B658526D0D5C431f670028582Ae17` (test token) |
-| Base Sepolia (testnet) | `eip155:84532` | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` (Circle) |
-| Solana Devnet | `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle) |
+The testnet node offers x402 on these networks:
 
-Only **Ethereum Sepolia** pays the Diamond, where the network settles. **Base Sepolia** and **Solana Devnet** pay a Telegraph wallet on their own chain: you get the same answer and a receipt, but the payment stays off the Diamond's books. Its receipt says `"epoch_id": 0`, and a failed request's payment is not moved into escrow (see [When a Paid Request Fails](#when-a-paid-request-fails)). For the same reason an ask with `max_budget_usdc` paid on them is refused with `400` before the payment settles (nothing is charged): its unused part could not be credited back.
+| Network | CAIP-2 Identifier | USDC Contract | Paid to |
+|---|---|---|---|
+| Base Sepolia (testnet) | `eip155:84532` | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` (Circle) | The Telegraph Treasury, `0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e` |
+| Solana Devnet | `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle) | A Telegraph wallet on Solana |
 
-The `accepts[]` array in the challenge is authoritative — a node may offer more or fewer networks than this table.
+There is **no x402 on Ethereum Sepolia**. The node's facilitator (`https://facilitator.payai.network`) does not support it. To pay on Ethereum Sepolia, use [escrow](escrow-inference.md) (`"scheme": "escrow"`, network `eip155:11155111`). You deposit test USDC on the Diamond once, then sign for each call.
+
+An x402 payment is recorded, but it stays off the Diamond's books. You get the same answer and a receipt. What changes:
+
+- The receipt says `"epoch_id": 0`.
+- A failed request's payment is not credited to your escrow (see [When a Paid Request Fails](#when-a-paid-request-fails)).
+- An ask with `max_budget_usdc` is refused with `400` before the payment settles, and nothing is charged. Its unused part could not be credited back. Pay budgeted asks from escrow.
+
+Read the networks from the `accepts` array of the `402` you get. Do not hard-code them: a node can offer other networks than this table.
 
 ## Dynamic Pricing
 
