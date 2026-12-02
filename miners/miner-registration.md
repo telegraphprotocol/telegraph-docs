@@ -215,7 +215,8 @@ curl -s https://devnode.telegraphprotocol.com/api/miners/$REGISTRATION_ID | jq '
 To see everything one wallet has ever registered:
 
 ```bash
-curl -s https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/<yourAddress>/yamls \
+WALLET=$(echo 0xYourWallet | tr 'A-F' 'a-f')   # send the address in lowercase
+curl -s "https://devnode.telegraphprotocol.com/miner-dispatcher/miners/address/$WALLET/yamls" \
   | jq '{count, yamls: [.yamls[] | {registration_id, slug, activation_status}]}'
 ```
 
