@@ -61,9 +61,9 @@ Read the current bond amounts from the Diamond (`minerBondParams()`, `entityBond
 ```bash
 export DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b
 cast call $DIAMOND "entityBonds()(uint64,uint64,uint256,uint256)" --rpc-url $RPC
-# 5000000 [5e6]      adapter bond in USD (6 decimals)
+# 100000 [1e5]       adapter bond in USD (6 decimals)
 # 1000000 [1e6]      contributor bond in USD
-# 5000000 [5e6]      adapter bond in USDC base units ($5)
+# 100000 [1e5]       adapter bond in USDC base units ($0.10)
 # 1000000 [1e6]      contributor bond in USDC base units ($1)
 ```
 
@@ -185,7 +185,7 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Miner routing | Determined per intent by the eligible ranking, availability and fallback routing; no fixed public percentage is guaranteed |
 | Miner id | The registration id, for life: `updateMiner` keeps it, `reregisterMiner` brings an ended id back, `offerMiner` / `acceptMiner` move an ended id to another wallet. Never reused; the slug stays reserved for it ([Your Miner Id](../miners/miner-ids.md)) |
 | Deregistration | Immediate; the bond is released and can be withdrawn after 2 days (`withdrawMinerBond()`). The id and its slug stay the owner's |
-| Evaluator adapter registration bond | $5 in test USDC (`entityBonds()`); returned in full on deregistration, never slashed |
+| Evaluator adapter registration bond | $0.10 in test USDC (`entityBonds()`); returned in full on deregistration, never slashed |
 | Intent proposal bond | $1 in test USDC (`intentProposalParams()`); returned when the proposal is approved or rejected |
 
 ### Demand Multiplier Tiers
