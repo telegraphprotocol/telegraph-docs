@@ -235,7 +235,7 @@ Requests that fail the input checks (`400 invalid_params`, `400 invalid request 
 
 Once you send a valid payment, it settles on chain **before** the miner is called. If the request then fails (the miner is down, times out or answers an error status), the node returns an error status.
 
-An x402 payment goes to a Telegraph wallet on Base Sepolia or Solana Devnet, not to the Diamond. So a failed request's payment is **not** credited to your escrow balance. It is recorded with its transaction hash; ask the team for a refund.
+On the testnet node, a failed request's x402 payment is **not** credited to your escrow balance. It is recorded with its transaction hash; ask the team for a refund.
 
 One case is billed: a miner that answers `200` with an error message inside its answer counts as delivered. Read `result` and `field_status` before you trust an answer.
 
@@ -305,8 +305,6 @@ Only a delivered `200` carries one. A payment that settled but whose request the
 failed bills you no consumption, so there is nothing to receipt. See
 [When a Paid Request Fails](#when-a-paid-request-fails) for what happens to the payment.
 
-`epoch_id` is `0` on an x402 receipt: the payment is not on the Diamond's books,
-so no epoch charges it.
 
 ## Payment Networks
 
@@ -319,9 +317,8 @@ The testnet node offers x402 on these networks:
 
 There is **no x402 on Ethereum Sepolia**. The node's facilitator (`https://facilitator.payai.network`) does not support it. To pay on Ethereum Sepolia, use [escrow](escrow-inference.md) (`"scheme": "escrow"`, network `eip155:11155111`). You deposit test USDC on the Diamond once, then sign for each call.
 
-An x402 payment is recorded, but it stays off the Diamond's books. You get the same answer and a receipt. What changes:
+You get the same answer and a receipt as with escrow. On the testnet node, two things differ:
 
-- The receipt says `"epoch_id": 0`.
 - A failed request's payment is not credited to your escrow (see [When a Paid Request Fails](#when-a-paid-request-fails)).
 - An ask with `max_budget_usdc` is refused with `400` before the payment settles, and nothing is charged. Its unused part could not be credited back. Pay budgeted asks from escrow.
 
