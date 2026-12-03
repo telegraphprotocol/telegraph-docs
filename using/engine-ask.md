@@ -8,7 +8,7 @@ The Engine is Telegraph's intelligence coordinator. You send it a question; it p
 
 There are three ways to ask:
 
-- **Auto-routed, plain language.** You describe what you want and the Engine classifies it and selects the best miner. With [`max_budget_usdc`](#multi-miner-asks-max_budget_usdc) (recommended) it also asks the next ranked miners for whatever the first answer missed.
+- **Auto-routed, plain language.** You describe what you want and the node's delivery agent asks the best-ranked miners and writes the answer from what they return. With [`max_budget_usdc`](#multi-miner-asks-max_budget_usdc) (recommended) it also asks the next ranked miners for whatever the first answer missed.
 - **Auto-routed, canonical.** You name the [intent](intents.md) and send typed `params`. The node validates them before anything is charged.
 - **Direct.** You already know which miner you want, so you skip routing and call it by ID, with either the miner's native request or the same canonical `intent` + `params`.
 
@@ -36,14 +36,14 @@ Content-Type: application/json
 
 | Field | Required | Description |
 |---|---|---|
-| `query` | Yes, unless you send `intent` + `params` | Natural-language question. The router classifies it into an Intent and picks a miner. |
+| `query` | Yes, unless you send `intent` + `params` | Natural-language question. The node's delivery agent answers it from ranked miners. |
 | `intent` | With `params` | The Intent the request is for. See [Canonical ask](#canonical-ask-intent-params). |
 | `params` | With `intent` | The request's typed params, as the Intent's input schema defines them. |
 | `context` | No | Object merged into the routed request body. Use it to pass structured hints the miner understands. For an Intent with an input schema, keys that match the schema's params also stand in for params. |
 | `max_budget_usdc` | No, but recommended | Integer, μUSDC: the most the ask may cost, its first call included. Makes it a [multi-miner ask](#multi-miner-asks-max_budget_usdc). Without it the ask is a single-miner ask with no recovery. |
-| `deadline_ms` | No | Your own deadline for the ask, in milliseconds (2,000 to 60,000; the `X-Telegraph-Deadline-Ms` header, which wins, works too). The node answers before it with what it has, and says so in `fulfillment.stopped` (`deadline`). Without it the node's own 60 seconds apply. |
+| `deadline_ms` | No | Your own deadline for the ask, in milliseconds (2,000 up to the node's maximum, 180,000 by default; a value outside is clamped; the `X-Telegraph-Deadline-Ms` header, which wins, works too). The node answers before it with what it has, and says so in `fulfillment.stopped` (`deadline`). Without it the node's own default applies (150 seconds by default). |
 
-The endpoint is gated: your first request returns a `402 Payment Required` challenge. Complete the payment and retry exactly as described in [Pay per Request (x402)](x402-inference.md), or pay from escrow with [`scheme: "escrow"`](escrow-inference.md).
+The endpoint is gated: your first request returns a `402 Payment Required` challenge. Without `max_budget_usdc` the node routes the ask first and the `402` quotes the top-ranked miner's actual price (the flat `10000` = $0.01 only when it cannot route the ask or read that price); with it, the `402` quotes the budget. Complete the payment and retry exactly as described in [Pay per Request (x402)](x402-inference.md), or pay from escrow with [`scheme: "escrow"`](escrow-inference.md).
 
 **Response shape (illustrative):**
 
@@ -94,7 +94,7 @@ These are answered before any payment is taken, and nothing is charged:
 
 | Status | Body | Meaning |
 |---|---|---|
-| `400` | `{"error": "invalid request body"}` | The body is not one JSON object with a non-empty `query`, or an `intent` with `params`. A `message` field says which. Also a `max_budget_usdc` outside what the node takes: `"message": "max_budget_usdc must be from 10000 (one call) to 260000 μUSDC on this node"`. |
+| `400` | `{"error": "invalid request body"}` | The body is not one JSON object with a non-empty `query`, or an `intent` with `params`. A `message` field says which. Also a `max_budget_usdc` outside what the node takes: `"message": "max_budget_usdc must be from 10000 (one call) to 5000000 μUSDC on this node"`. |
 | `400` | `{"error": "invalid_params", ...}` | `params` do not pass the Intent's input schema. See [Canonical ask](#canonical-ask-intent-params). |
 | `400` | `{"error": "no_input_schema", ...}` | You sent `params` for an Intent that has no input schema. Send a free-form `query`. A misspelled or unknown intent name gets this same error, so check the name in `GET /engine/v1/intents` first. |
 | `429` | `{"error": "too many requests, slow down"}` | One client asked about too many **new** questions in a minute (default 60). A question quoted in the last 3 minutes is never refused this way. Wait and retry. |
@@ -102,13 +102,15 @@ These are answered before any payment is taken, and nothing is charged:
 | `503` | `{"error": "no_compatible_miner", ...}` | No live miner can take the params, or the Intent you named is served by no live miner right now. It is never served by another Intent's miner. |
 | `503` | `{"error": "could not route this question now, try again later"}` | No miner can take the question now. |
 
+A free-form `query` can also end in `503` after payment: `"No usable evidence or answer was obtained from ranked supply."` (miners were called, none was usable, no miner is billed), or `"Native intelligence orchestration is unavailable."` on a node that runs no delivery agent model.
+
 ### Multi-miner asks (`max_budget_usdc`)
 
 Send `max_budget_usdc` with every routed ask. It is how Telegraph completes an answer: when the first miner's answer misses a field, or part of your question belongs to another intent, the node asks the next ranked miners for what is missing. Without it the ask is a single-miner ask: if the first answer is incomplete, nothing more is tried.
 
-- **The number** is the most the ask may cost, in μUSDC, its first call included. It must be at least one call (the flat price, `10000` = $0.01) and at most one call plus the node's per-ask cap. The live testnet node allows $0.25 on top of the first call, so **`260000` is the most it takes today**. Out of range is `400 invalid request body`, before payment.
+- **The number** is the most the ask may cost, in μUSDC, its first call included. It must be at least one call (the flat price, `10000` = $0.01) and at most the node's ceiling. The live testnet node takes up to **`5000000` ($5)**. Out of range is `400 invalid request body`, before payment.
 - **Payment.** The `402` quotes the budget. Pay it **from escrow**: you sign for the budget, it is held while the ask runs, the calls whose answers are used are billed, and the rest of the hold is released. x402 cannot pay a budget on the testnet node. Its networks (Base Sepolia, Solana Devnet) pay a Telegraph wallet off the Diamond, so the unused part could not be credited back. A budgeted ask paid by x402 is refused with `400` ("max_budget_usdc needs escrow ... or x402 paid to the diamond") before the payment settles, and nothing is charged.
-- **Billing.** The first call is billed what it would be without a budget. Each other miner whose answer the result uses is billed its own price from the rest of the budget, one row per paid call. A call that failed, or whose answer was not used, is not billed. A miner whose price the rest cannot cover is not called.
+- **Billing.** The first call is billed what it would be without a budget. Each other miner whose answer the result uses is billed its own price from the rest of the budget, one row per paid call. A call that failed, or whose answer was not used, is not billed. Every miner used is paid its full price: a miner whose price the rest cannot cover, or whose price cannot be read, is skipped and the next ranked miner is tried.
 - **When the budget runs out**, you get what was obtained, with `fulfillment` saying what is missing.
 
 The reply carries `fulfillment` (illustrative):

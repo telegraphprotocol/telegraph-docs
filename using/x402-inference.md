@@ -107,7 +107,7 @@ curl -s -D - -o /dev/null -X POST https://devnode.telegraphprotocol.com/engine/v
   | grep -i '^payment-required' | cut -d' ' -f2 | tr -d '\r' | base64 -d | jq .
 ```
 
-The `amount` field is in 6-decimal USDC units — `10000` = $0.01. Different miners charge different amounts. An ask with `max_budget_usdc` is quoted its budget instead (`260000` for the largest budget the testnet node takes). Only the `escrow` entry can pay a budget.
+The `amount` field is in 6-decimal USDC units — `10000` = $0.01. Different miners charge different amounts. An ask with `max_budget_usdc` is quoted its budget instead (`5000000`, $5, is the largest budget the testnet node takes). Only the `escrow` entry can pay a budget.
 
 There is one `exact` entry per network: Base Sepolia and Solana Devnet on the testnet node. Pay on whichever you hold USDC on. Each entry's `extra` object holds what the signature needs: `{"name": "USDC", "version": "2"}` for Circle's USDC on Base Sepolia, and the `feePayer` for Solana. The SDK reads it for you. The last entry, `escrow`, is the other way to pay; see [Pay from Escrow](escrow-inference.md).
 
@@ -179,7 +179,7 @@ if (receipt) console.log(JSON.parse(Buffer.from(receipt, "base64").toString()));
 
 To pay on **Solana Devnet** instead, use the Solana exact scheme from `@x402/svm` with a Solana keypair and the network `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`.
 
-You should see `200` and the answer (see [Step 5](#step-5-receive-the-response)), then the receipt. Each run pays one call, $0.01, from your Base Sepolia USDC. One miner answers; nothing is filled in from the next ranked miners. Do not add `max_budget_usdc` to an x402 ask. The node refuses it with `400 invalid request body` (`max_budget_usdc needs escrow (scheme "escrow") or x402 paid to the diamond: the unused budget cannot be credited back on this network; nothing was charged`) before any payment. For a multi-miner ask, pay from [escrow](escrow-inference.md).
+You should see `200` and the answer (see [Step 5](#step-5-receive-the-response)), then the receipt. Each run pays one call, the amount the `402` quoted (the top-ranked miner's price), from your Base Sepolia USDC. One miner answers; nothing is filled in from the next ranked miners. Do not add `max_budget_usdc` to an x402 ask. The node refuses it with `400 invalid request body` (`max_budget_usdc needs escrow (scheme "escrow") or x402 paid to the diamond: the unused budget cannot be credited back on this network; nothing was charged`) before any payment. For a multi-miner ask, pay from [escrow](escrow-inference.md).
 
 Use a library rather than hand-rolling the payload. The signature is EIP-712 typed data over the token's own domain, not a plain `transfer` call. A payload that is not valid base64 JSON gets `400 {"error":"Invalid payment"}`; a payload that does not verify gets a bare `402`, indistinguishable from having sent no payment at all. The quickest working setup is the [MCP server](mcp-server.md), which bundles this client and pays for you.
 
