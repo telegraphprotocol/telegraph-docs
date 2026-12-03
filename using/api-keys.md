@@ -208,7 +208,7 @@ Any other endpoint answers `403` with `This endpoint cannot be called with an AP
 
 `/agent/chat` is a multi-miner call: Anjoman's agent splits your request across intents and miners and combines their answers into one. Two endpoints skip the agent and send one request to the Telegraph node, paid the same way (see [Choose how a call is paid](#choose-how-a-call-is-paid)). Both answer in one JSON reply: `result` is the node's reply (described in [Make a Request](engine-ask.md)) and `receipt` is the payment's.
 
-**Auto-routed ask.** The node picks the best-ranked live miner for the question, and asks the next ranked ones for any field the first answer missed. Anjoman sends it with a budget of $0.26 (`max_budget_usdc` 260000, the most the node takes): it is held while the ask runs, and only the miners whose answers are used are billed, about $0.01 each.
+**Auto-routed ask.** The node picks the best-ranked live miner for the question, and asks the next ranked ones for any field the first answer missed. Anjoman sends it with a budget of $0.26 (`max_budget_usdc` 260000): it is held while the ask runs, and only the miners whose answers are used are billed, about $0.01 each.
 
 ```bash
 curl https://backend.telegraphprotocol.com/engine/ask \
