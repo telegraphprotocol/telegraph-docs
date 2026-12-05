@@ -28,4 +28,4 @@ Synthetic examples and passing local checks alone do not establish semantic corr
 
 GitHub records the public contribution and its review. The protocol separately decides whether material is admitted, whether an evaluator is canonical, and whether a provider is eligible for ranking. A bounty approval is not a shortcut around those controls.
 
-For the public workflow, see [How a Bounty Works](how-a-bounty-works.md). For evaluator artifacts, see [Build an Evaluator Adapter](../scoring/build-a-scoring-module.md).
+For the public workflow, see [How a Bounty Works](how-a-bounty-works.md). For evaluator artifacts, see [Build an Evaluator Adapter](../scoring/build-a-scoring-module.md). For the row format of material that is uploaded to the evaluation pool (question, reference answer `truth`, better and worse answer), see [Contribute Evaluation Data](../scoring/contribute-evaluation-data.md).

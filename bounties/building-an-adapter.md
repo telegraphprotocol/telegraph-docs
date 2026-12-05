@@ -13,7 +13,7 @@ An evaluator bounty asks for a scoring artifact or supporting evaluation work. T
 
 Use only public inputs you are entitled to use. Do not request or attempt to infer hidden qualification cases, private evaluator files, private model assets, source credentials, or current ranking diagnostics.
 
-The current evaluator format is a MiniCheck `lora-v2` safetensors delta, not embedded full-model WASM. Check [Current Scoring Models](../scoring/current-models.md) before choosing a backbone or toolchain.
+The current evaluator format is a MiniCheck `lora-v2` safetensors delta, not embedded full-model WASM. Check [Current Scoring Models](../scoring/current-models.md) before choosing a backbone or toolchain. The foundation is a fine-tuned MiniCheck that judges answers against a reference answer, and adapters built for the earlier release do not fit it.
 
 ## What to submit
 

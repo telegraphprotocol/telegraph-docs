@@ -24,7 +24,7 @@ Every intent has a **class**, and the class decides how it is scored (see
 | Intent class | How it is scored | What you build |
 |---|---|---|
 | Deterministic | By the node's **built-in checker**. It compares the value read from a miner's answer with the epoch's reference value (the median of up to 3 truth sources from the [evaluation pool](contribute-evaluation-data.md#truth-sources-deterministic-intents)), using the intent's comparison rule and tolerance. | **Nothing.** A deterministic intent takes no adapter and no module. |
-| Judgment | An **Evaluator adapter** (a safetensors delta on the shared Foundation Model). A reward model judges each answer on its own merits. No reference answer is needed. | An Evaluator adapter. |
+| Judgment | An **Evaluator adapter** (a safetensors delta on the shared Foundation Model). A reward model judges each answer against the question's **reference answer**, which comes from the [evaluation pool](contribute-evaluation-data.md) (the `truth` its contributor wrote). | An Evaluator adapter. |
 | Hybrid | An **Evaluator adapter**, hybrid class, plus the node's built-in checker. The checker scores the checkable part, the adapter judges the rest, and the node combines the two. | An Evaluator adapter, hybrid class. |
 
 Each intent has one live adapter at a time, its **canonical** adapter. A judgment
@@ -90,18 +90,20 @@ cases.
 
 ## Evaluator adapters (judgment and hybrid intents)
 
-An Evaluator adapter is a reward model: it reads a question and a miner's answer and
-returns a score, and a better answer should get a higher score. Every validator runs **one
-shared Foundation Model** (MiniCheck-DeBERTa-v3-Large with a two-class head, loaded once per validator),
+An Evaluator adapter is a reward model: it reads a question, the question's reference answer and a
+miner's answer, and returns a score, and a better answer should get a higher score. Every validator runs **one
+shared Foundation Model** (MiniCheck-DeBERTa-v3-Large, fine-tuned to judge against a reference, with a two-class head, loaded once per validator),
 and your adapter is only what you trained on top of it: a **safetensors delta package**
 holding the LoRA deltas and the reward head, a few MB (about 3.16 MB for the deployed rank-8 query/value delta). The validator
 applies it to the Foundation Model at score time; the base weights never travel with your
 adapter. The hash you register is the package's keccak256.
 
 Answers reach your model as tokens from the network's pinned MiniCheck tokenizer, so
-train on that vocabulary.
+train on that vocabulary. What is tokenised is one text: `### Task:` (the question, first 400
+characters), `### Reference:` (the reference answer, first 700 characters) and `### Answer:` (the
+answer being judged), cut to 512 tokens. Train on that same input.
 
-[Train an Evaluator Adapter](train-a-scoring-adapter.md) describes the current MiniCheck exporter, required checkpoint layout and tooling availability. [Current Scoring Models](current-models.md) lists the pinned identities. A ModernBERT `lora-v1` checkpoint or legacy runner cannot be converted by changing metadata.
+[Train an Evaluator Adapter](train-a-scoring-adapter.md) describes the current MiniCheck exporter, required checkpoint layout and tooling availability. [Current Scoring Models](current-models.md) lists the pinned identities. A ModernBERT `lora-v1` checkpoint, a legacy runner, or an adapter built for the earlier MiniCheck release (`675c4647…`) cannot be converted by changing metadata.
 
 > **Earlier formats are rejected.** A full-model float `.wasm` (the model baked into a
 > WASI command, about 600 MB) is rejected with `legacy_full_model: full-model float
@@ -261,33 +263,44 @@ A new Evaluator adapter replaces the current one **only by beating it**. Passing
 threshold is not enough.
 
 The test material is the intent's [evaluation pool](contribute-evaluation-data.md):
-questions, each with a better and a worse answer, contributed by the public. The
-half of the pool used here is hidden from everyone outside the validators. An
-adapter **wins** a pair when it scores the better answer strictly above the
-worse one. Its **win rate** is wins divided by scored pairs.
+questions, each with a reference answer, a better answer and a worse answer,
+contributed by the public. The half of the pool used here is hidden from everyone
+outside the validators. Every pair is judged **together with its reference answer**
+(the `truth` its contributor wrote). An adapter **wins** a pair when it scores the
+better answer strictly above the worse one. Its **win rate** is wins divided by
+scored pairs.
 
-**One round, one sample.** Every pending candidate for the intent and the
-current module are scored on exactly the same sample (30 pairs per round). The
-sample is picked with a seed taken from an epoch that is confirmed after the
+**One round, one sample.** Every pending candidate for the intent and its
+**opponent** are scored on exactly the same sample (30 pairs per round). The
+opponent is:
+
+- the adapter that is live on the intent now (its **current module**); or
+- when the intent has none, **the foundation's own score**: the Foundation Model
+  scored alone, through its head file. This is also the case right after a
+  foundation change, because every adapter built for the old foundation is out
+  of service.
+
+The sample is picked with a seed taken from an epoch that is confirmed after the
 last candidate in the round registered, so nobody can know it when they
-register. The current module's score on a sample is computed once and reused.
+register. The opponent's score on a sample is computed once and reused.
 
 **The rules:**
 
 | Situation | What it takes to win |
 |---|---|
-| The intent has a current module | The best candidate must reach the current module's win rate **plus 2 points**, **and** at least **70%** overall, **and** (for a family) at least **60%** on each child with 10 or more scored pairs. If the best candidate fails, the next best is tried. If none qualifies, the current module stays. |
-| The intent has no module yet | The best candidate that reaches 70% (and the per-child floor) becomes the first canonical module. |
+| The intent has a current module | The best candidate must win at least **2 more pairs** than the current module on the same sample, **and** (for a family) reach at least **60%** on each child with 10 or more scored pairs. If the best candidate fails, the next best is tried. If none qualifies, the current module stays. |
+| The intent has no module yet | The opponent is the foundation, so the best candidate must win at least **2 more pairs than the foundation's own score** (and clear the per-child floor) to become the first canonical module. Until one does, the intent is ranked by the foundation. |
 | Every round | At least 10 pairs must be scored, or the round waits for more material. |
 | Ties | Higher win rate first, then more scored pairs, then the lower registration ID. |
 
-These are protocol parameters: every validator uses the same values, so they all
-reach the same decision.
+A node can also set an absolute win-rate floor on top of this; there is none by
+default. These are protocol parameters: every validator uses the same values, so
+they all reach the same decision.
 
 **Outcomes.** The winner becomes the intent's module and the previous one is
 marked `superseded`. Every other candidate in the round is `rejected`, with a
-reason naming both win rates and the margin, or the floor it missed. A package
-that fails to load or errors while scoring is `rejected` too.
+reason naming both tallies and the margin in pairs, or the floor it missed. A
+package that fails to load or errors while scoring is `rejected` too.
 
 **Waiting for material.** If there is nothing fair to compete on yet, nothing is
 promoted or rejected. The candidates stay `pending`, nothing is charged against
@@ -296,8 +309,10 @@ their attempts, and there is no time limit. This happens when:
 - the intent has no frozen evaluation-pool snapshot for the round yet;
 - fewer than 3 different contributors have material in it;
 - the sample has fewer than 10 usable pairs;
-- no epoch has been confirmed since the last registration in the round; or
-- the node does not classify the intent as judgment or hybrid.
+- no epoch has been confirmed since the last registration in the round;
+- the node does not classify the intent as judgment or hybrid; or
+- the intent has no live module and the node's foundation has no head file, so
+  there is no opponent to beat (`no_baseline`).
 
 Waiting candidates are tried again when new material is frozen, and after every
 epoch rollover. Evaluation-pool material is frozen once per epoch, so a module
@@ -315,19 +330,21 @@ breakdown fields:
 
 | Field | What it means |
 |---|---|
-| `decision` | `won` (beat the current module), `first_canonical` (there was no current module), `lost`, `invalid` (failed to load or errored while scoring), or `awaiting_material` (still pending). |
-| `reason` | The decision in words. For `lost` it names both rates and the margin, or the floor or child that failed. |
+| `decision` | `won` (beat the current module), `first_canonical` (there was no current module: it beat the foundation's own score), `lost`, `invalid` (failed to load or errored while scoring), or `awaiting_material` (still pending, including `no_baseline`). |
+| `reason` | The decision in words. For `lost` it names both tallies and the margin in pairs, or the floor or child that failed. |
 | `candidate_win_rate` / `candidate_pairs` | Your win rate and how many pairs it was measured on. |
 | `candidate_child_win_rates` / `candidate_child_pairs` | The same per child, for a family. |
-| `incumbent_registration_id` / `incumbent_win_rate` / `incumbent_pairs` | The current module and its result on the same sample. |
-| `replacement_margin` / `min_win_rate` / `child_min_win_rate` | The rules applied: `0.02`, `0.7` and `0.6`. |
+| `opponent` | `incumbent` (the current module) or `foundation` (its own score). |
+| `incumbent_registration_id` / `incumbent_win_rate` / `incumbent_pairs` | The opponent's result on the same sample, whichever it was. |
+| `baseline_hash` | When the opponent is the foundation: the Keccak-256 of its baseline package. |
+| `replacement_margin_pairs` / `min_win_rate` / `child_min_win_rate` | The rules applied: `2` pairs, `0` (no overall floor by default) and `0.6`. |
 | `rank` / `round_candidates` | Your place in the round and how many candidates it had. |
 | `corpus_version` / `sample_root` | Which snapshot and which sample the round used. Two results with the same `sample_root` were measured on the same pairs. |
 | `seed` | The inputs the round's sample was drawn with, recorded so the round can be checked afterwards. |
 
-For example, a challenger that reaches `0.765` against a current module at
-`0.75` on the same 200 pairs **loses**: it is better, but not by the 2-point
-margin.
+For example, a challenger that wins 23 of 30 pairs against an opponent that wins
+22 of the same 30 **loses**: it is better, but not by the 2-pair margin. At 24 of
+30 it wins.
 
 ## How to submit / register your module
 
@@ -459,7 +476,7 @@ the registration after three attempts. For an Evaluator adapter that means your 
 running on the **same Foundation Model file and engine module the validators run**: the
 node later re-scores the same texts itself and rejects any score that differs by a single
 bit, so a different runtime (for example native ONNX Runtime, or a full-model `.wasm`)
-does not pass. Use the current [MiniCheck kit](https://github.com/telegraphprotocol/telegraph-wasm-baseline) `cmd/adapterexec` with the [512-token release](https://github.com/telegraphprotocol/telegraph-foundation/releases/tag/minicheck-deberta-v3-large-512-v1). The [training guide](train-a-scoring-adapter.md) includes the complete build, export, validation and executor commands. Benchmark a real batch on your executor hardware before registering.
+does not pass. Use the current [MiniCheck kit](https://github.com/telegraphprotocol/telegraph-wasm-baseline) `cmd/adapterexec` with the [512-token release](https://github.com/telegraphprotocol/telegraph-foundation/releases/tag/minicheck-deberta-v3-large-512-with-ref-v1-with-training-base). The [training guide](train-a-scoring-adapter.md) includes the complete build, export, validation and executor commands. Benchmark a real batch on your executor hardware before registering.
 
 Run behind a public HTTPS reverse proxy. The node does not follow redirects and refuses blocked internal addresses. Keep the endpoint up until registration leaves `pending`.
 
@@ -702,9 +719,9 @@ curl -s https://devnode.telegraphprotocol.com/engine/validator/v1/wasm/12
     "WasmHash": "34220f7244084b2542c34b114189963db5924812e170e54997f9241c9b6807ac",
     "ActivationStatus": "rejected",
     "IntentID": "CODE_REVIEW",
-    "RejectionReason": "lost the competition for CODE_REVIEW: win rate 76.50% did not beat the incumbent (registration 5) at 75.00% by the replacement margin 2.00 points on the same 200-pair sample",
-    "EvalScore": 0.765,
-    "EvalDetails": "{\"decision\":\"lost\",\"candidate_win_rate\":0.765,\"candidate_pairs\":200,...}",
+    "RejectionReason": "lost the competition for CODE_REVIEW: won 23 of 30 pairs, not at least 2 more than the incumbent (registration 5) at 22 of 30 on the same sample",
+    "EvalScore": 0.7667,
+    "EvalDetails": "{\"decision\":\"lost\",\"opponent\":\"incumbent\",\"candidate_win_rate\":0.7667,\"candidate_pairs\":30,...}",
     "EvalErrorCount": 0,
     "RegisteredAt": "2026-10-14T17:28:47Z",
     "UpdatedAt": "2026-10-14T18:02:11Z"
@@ -791,15 +808,16 @@ curl -s "https://devnode.telegraphprotocol.com/api/wasm?intent=CUSTOMER_TICKET_R
 `champion` is the current module (`null` when there is none). For a model
 adapter, its `eval_score` is the win rate from the round it won. That is a guide,
 not your target: your round uses a new sample, and the current module is scored
-again on that same sample. You need its win rate there plus 2 points.
+again on that same sample. You need to win at least 2 more pairs than it there.
 
 For a judgment or hybrid intent, also check `GET /api/wasm?resolve=<INTENT>`: if
 a family module serves the intent, that is the module you are up against, and
 the family is where you register.
 
-**An intent with no live module isn't scored.** For a judgment or hybrid intent
-with no module (its own or a family's), your module only has to reach the 70%
-floor to become the first canonical module.
+**An intent with no live module is ranked by the foundation.** For a judgment or hybrid intent
+with no module (its own or a family's), the node ranks miners with the foundation's own score.
+That is your opponent: your module becomes the first canonical module by winning at least 2
+more pairs than the foundation on the same sample.
 
 The `rejected` entries are worth reading too. Their `rejection_reason` strings are
 a free list of the ways modules have already failed on that intent.
@@ -851,8 +869,8 @@ Once the network sees the deregistration:
 - **If your module was the live module for its intent,** the network puts back
   the module yours had replaced, if it still has it (it keeps one previous
   module per intent). If there is none, a judgment or hybrid intent falls back to
-  its family's module if one serves it, and otherwise isn't scored until a new
-  module wins; its miners keep their last ranking in the meantime.
+  its family's module if one serves it, and otherwise is ranked by the foundation's own score
+  until a new module wins.
 - **If your module wasn't the live one** (it was still pending, was rejected, or
   had already been replaced), deregistering it just marks it inactive. Nothing
   that's live changes.
@@ -888,7 +906,10 @@ Nothing is ever slashed.
   score wins nothing.
 - **Families:** a family module has to hold up on each child, not just on
   average. Train and check it on every child you expect it to serve.
-- **Margins:** a small improvement isn't enough to replace a current module. Aim
-  to clear it by more than 2 points on material you haven't trained on.
+- **Margins:** a small improvement isn't enough to replace a current module, or to beat the
+  foundation on an intent that has none. You must win at least 2 more pairs than it on
+  material you haven't trained on.
+- **The reference:** every pair is judged with its reference answer. Train on the same input
+  the node sends (`### Task`, `### Reference`, `### Answer`).
 
 Good luck!

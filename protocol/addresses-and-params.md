@@ -158,11 +158,11 @@ These parameters define the protocol's behaviour at launch. Governance-adjustabl
 | Parameter | Value |
 |---|---|
 | Consensus deviation threshold (δ_c) | 0.15 scoring units |
-| Scoring module replacement margin | Challenger's win rate ≥ Canonical's + 2 points, on the same hidden sample |
-| Scoring module minimum win rate | 70% overall; 60% on each family child with ≥ 10 scored pairs |
+| Scoring module replacement margin | Challenger must win at least 2 more pairs than its opponent (the live Canonical, or the foundation's own score when the intent has none), on the same hidden sample, with every pair judged with its reference answer |
+| Scoring module minimum win rate | None overall by default (a node can set an optional floor); 60% on each family child with ≥ 10 scored pairs |
 | Minimum scored pairs per competition | 10 |
 | Competition sample size | 30 hidden pairs per round |
-| Shared Foundation Model | `minicheck-deberta-v3-large`, manifest SHA-256 `675c4647469e021e184631ad5bf2b68ca518fcdc192100eee439a420a757300c`, 512 tokens; [current model inventory](../scoring/current-models.md) |
+| Shared Foundation Model | `minicheck-deberta-v3-large` (fine-tuned, with a head file), manifest SHA-256 `ec915083f2861de46875bfafee1a9c93070d81d71a91cb22689a4adb4705b726`, 512 tokens; the earlier release (`675c4647…`) is retired; [current model inventory](../scoring/current-models.md) |
 | Evaluator adapter package | A safetensors LoRA delta, LoRA rank at most 16, at most 64 MiB (6.8 MB at rank 8) |
 | Adapter remote check | 15 public pairs (up to 30 texts) at your runnable URL, at least 70% in the right order, within 30 minutes |
 | Evaluation Pool minimum contributors | 3 per Intent (`min_submitters` in `GET /api/evalpool/status`) |

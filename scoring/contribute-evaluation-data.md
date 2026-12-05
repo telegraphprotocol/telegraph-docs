@@ -1,10 +1,10 @@
 ---
-description: Upload questions with better and worse answers, or truth sources for deterministic intents, to the evaluation pool. How to sign an upload, the limits, when your rows start being used, and how their use is recorded.
+description: Upload questions with a reference answer and better and worse sample answers, or truth sources for deterministic intents, to the evaluation pool. How to sign an upload, the limits, when your rows start being used, and how their use is recorded.
 ---
 
 # Contribute Evaluation Data
 
-The **evaluation pool** is the set of questions, example answers and truth
+The **evaluation pool** is the set of questions, reference and example answers and truth
 sources the network uses to judge [scoring modules](build-a-scoring-module.md),
 to rank miners on open-ended intents, and to get the reference value that
 deterministic answers are checked against. Anyone with an Ethereum key can add
@@ -19,7 +19,8 @@ rows and post it to a node.
 The pool holds two kinds of material (see
 [How answers are scored](../using/intents.md#the-three-kinds)):
 
-- **Questions with answers** serve **judgment** and **hybrid** intents.
+- **Questions with a reference answer and example answers** serve **judgment**
+  and **hybrid** intents.
 - **Truth sources** serve **deterministic** intents and the checkable part of
   **hybrid** intents. A truth source describes a public API that answers the
   intent's question. Each epoch the node asks a few of them and checks miners
@@ -30,8 +31,8 @@ per row, and you don't choose it.
 
 | Half | Used for | Who sees it |
 |---|---|---|
-| **Testing** | Deciding whether a new scoring module replaces the current one. Both are scored on the same hidden sample, and the module that orders your better and worse answers correctly more often wins. See [Stage 2 for model adapters](build-a-scoring-module.md#stage-2-for-model-adapters-competition-on-the-hidden-evaluation-pool). Truth sources in this half are not used. | Nobody outside the validators. It is never sent to a miner or to a module author's endpoint. |
-| **Ranking** | The question miners are asked when a judgment intent is ranked each epoch, and the truth sources a deterministic or hybrid intent's reference value comes from. | Miners, since they have to answer it. |
+| **Testing** | Deciding whether a new scoring module replaces the current one. The new module and its opponent (the live adapter, or the foundation's own score when the intent has none) are scored on the same hidden sample, and every pair is judged together with its reference answer, your `truth`. The module that orders your better and worse answers correctly more often wins, and a challenger must win at least 2 more pairs than its opponent. See [Stage 2 for model adapters](build-a-scoring-module.md#stage-2-for-model-adapters-competition-on-the-hidden-evaluation-pool). Truth sources in this half are not used. | Nobody outside the validators. It is never sent to a miner or to a module author's endpoint. |
+| **Ranking** | The question miners are asked when a judgment intent is ranked each epoch, with your `truth` as the reference answer the judge compares their answers to, and the truth sources a deterministic or hybrid intent's reference value comes from. | Miners, since they have to answer it. |
 
 An intent's questions are used only once the pool holds material from **at
 least 3 different contributors** (`min_submitters` in the
@@ -48,35 +49,77 @@ row identities, never row content.
 Upload a JSON Lines file: one JSON object per line, one intent per upload.
 
 ```json
-{"prompt":"Review this Go function for bugs: func div(a, b int) int { return a / b }","chosen":"It panics when b is 0. Check b and return an error instead of dividing.","rejected":"Looks fine, no issues.","label_kind":"preference_pair","provenance":{"source_kind":"human","source_url":"https://example.com/review/123"}}
+{"prompt":"Review this Go function for bugs: func div(a, b int) int { return a / b }","truth":"The function panics with a division by zero when b is 0. It should check b first and return an error instead of dividing.","chosen":"It panics when b is 0. Check b and return an error instead of dividing.","rejected":"Looks fine, no issues.","label_kind":"preference_pair","provenance":{"source_kind":"human","source_url":"https://example.com/review/123"}}
 ```
 
 | Field | Required | Meaning |
 |---|---|---|
 | `prompt` | Yes | The question. |
-| `chosen` | Depends on `label_kind` | The better answer. |
-| `rejected` | Depends on `label_kind` | The worse answer. |
+| `truth` | Yes for `preference_pair`; optional for `ground_truth` and `graded_exemplar` | The reference answer to the question, written by you: what a good answer says. The judge reads it next to every answer it scores. |
+| `chosen` | Depends on `label_kind` | A sample **better** answer. |
+| `rejected` | Depends on `label_kind` | A sample **worse** answer. |
 | `label_kind` | No | `preference_pair` (default), `ground_truth` or `graded_exemplar`. A truth source uses `truth_source` and a different row shape (see [Truth sources](#truth-sources-deterministic-intents)). |
 | `intent_id` | No | If present, it must match the intent you upload to. |
-| `provenance` | No | Where the row came from: `source_kind` and `source_url`. |
+| `provenance` | No | Where the row came from: `source_kind` and `source_url`, and optionally a signature (see below). |
 
 What each `label_kind` needs:
 
 | `label_kind` | Needs |
 |---|---|
-| `preference_pair` | Non-empty `chosen` and `rejected`, and they must differ. |
-| `ground_truth` | Non-empty `chosen`. `rejected` is optional; if present it must differ from `chosen`. |
+| `preference_pair` | Non-empty `truth`, `chosen` and `rejected`. `chosen` and `rejected` must differ, and `truth` must differ from `rejected`. |
+| `ground_truth` | Non-empty `chosen`. `rejected` is optional; if present it must differ from `chosen`. `truth` is optional; if present it is the reference the judge uses. |
 | `graded_exemplar` | Same as `ground_truth`. |
+
+> **The row format changed.** Every `preference_pair` row now needs a `truth`.
+> A file in the earlier format (`prompt`, `chosen` and `rejected` only) is refused
+> row by row, with `truth is required: the eval pool row format has changed …`
+> in the response's `errors`. Rows you uploaded **before** the change stay in the
+> pool and keep working: they have no `truth`, so the node supplies a reference
+> for them itself. To give one of your older rows a `truth`, upload the same
+> prompt again with one. It replaces your older row (see below).
+
+A `truth` is a reference answer, not a label. Not to be confused with a **truth
+source** (`label_kind: truth_source`), which is a public API that answers a
+deterministic intent's question.
+
+**Writing a good `truth`.** Write the answer a careful expert would give. The
+judge compares miners' answers with it, so state the facts a good answer must
+contain, with the most important ones first: the judge reads only the first 700
+characters of it (and the first 400 characters of the prompt). It can match your
+`chosen` answer when `chosen` is that answer. The network checks the text of a
+`truth` (see [Limits](#limits)), not whether it is right, so check the facts
+yourself.
 
 **One question, one row.** The node normalises each prompt (Unicode NFC, runs of
 whitespace collapsed to one space) and treats two rows with the same normalised
 prompt in the same intent as the same question. The first valid upload of a
 question keeps it. Later ones are marked as duplicates.
 
-**Provenance** is recorded on each row as a class. A row with an `http(s)`
-`source_url` is `attested`. A row whose `source_kind` is `llm`, `synthetic`,
-`generated` or `model` is always `unverified`, whatever URL it carries. Anything
-else is `unverified`.
+There is one exception: you can **replace your own older row**. If your stored
+row for a question has no `truth`, uploading the same prompt again from the same
+address, with a `truth`, replaces it once the new row passes every check (the
+old row becomes `superseded` with `reason_code: replaced_by_truth`, and your
+`chosen` and `rejected` answers may change too). If the new row fails a check,
+the old one stays. Nobody else can replace your row, and a row that already has
+a `truth` cannot be replaced this way.
+
+**Provenance** is recorded on each row as a class:
+
+- A row is `verified` when its `provenance` carries `source_signer` and
+  `source_signature`, an EIP-191 (`personal_sign`) signature by that signer over
+  the string `0x` followed by the row's hash (the `row_hash` that
+  [`/mine`](#checking-your-rows) shows). The hash is the Keccak-256 of the row's
+  stored form: a compact JSON object (no spaces between tokens) with the keys in
+  this order, `prompt`, `chosen`, `rejected`, and then `truth` only if the row
+  has one. Each text is first normalised (Unicode NFC, runs of whitespace
+  collapsed, ends trimmed) and escaped as Go's `encoding/json` does (`<`, `>` and
+  `&` as `<`, `>`, `&`). Because `truth` is part of that form, a
+  signature made over the old three-field form **does not verify** for a row with
+  a `truth`: the row is not refused, it just stops being `verified`.
+- A row with an `http(s)` `source_url` and no valid signature is `attested`.
+- A row whose `source_kind` is `llm`, `synthetic`, `generated` or `model` is
+  always `unverified`, whatever URL or signature it carries. Anything else is
+  `unverified`.
 
 ## Signing and uploading
 
@@ -135,10 +178,12 @@ curl -s -X POST "$NODE/api/evalpool/submissions?intent_id=$INTENT&submitter=$ADD
 Use `--data-binary`, not `-d`. `curl -d` strips the newlines, so the node hashes
 different bytes than you signed and the upload fails with `signer_mismatch`.
 
-Uploads change the live pool, so check your file before you send it. The adapter
-kit's data check ([`--check-data`](train-a-scoring-adapter.md#2-train)) reads
-the same rows and runs in seconds. Before you upload, look at the intent's pool
-with `GET /api/evalpool/status?intent_id=<INTENT>` (see
+Uploads change the live pool, so check your file before you send it: every
+`preference_pair` row needs its `truth`. The adapter kit's data check
+([`--check-data`](train-a-scoring-adapter.md#2-train)) runs the same dataset quality gate on
+a file of `prompt`, `chosen` and `rejected` rows in seconds; it does not look at `truth`.
+Before you upload, look at the intent's pool with
+`GET /api/evalpool/status?intent_id=<INTENT>` (see
 [Checking your rows](#checking-your-rows)).
 
 There is no fee or bond for uploading.
@@ -164,8 +209,8 @@ There is no fee or bond for uploading.
 |---|---|
 | `received` | Rows read from the body. |
 | `accepted` | Rows newly stored. Each one is then checked (see [What happens to your rows](#what-happens-to-your-rows)). |
-| `duplicate` | Rows whose prompt, `chosen` and `rejected` (after normalisation) match a row already stored. |
-| `rejected` | Rows refused before storage: over 64 KiB, invalid JSON, a NUL character, an `intent_id` that doesn't match, an unknown `label_kind`, or an empty `prompt`. For truth sources: a `truth_source` row with no `source` or with `prompt`/`chosen`/`rejected`, or a `source` field on any other kind of row. `errors` lists them (up to 50). |
+| `duplicate` | Rows whose prompt, `truth`, `chosen` and `rejected` (after normalisation) match a row already stored. |
+| `rejected` | Rows refused before storage: over 64 KiB, invalid JSON, a NUL character, an `intent_id` that doesn't match, an unknown `label_kind`, an empty `prompt`, or an empty `truth` on a `preference_pair` row (`truth is required: the eval pool row format has changed …`). For truth sources: a `truth_source` row with no `source` or with `prompt`/`truth`/`chosen`/`rejected`, or a `source` field on any other kind of row. `errors` lists them (up to 50). |
 | `curated` | State changes made by the checks that ran right after the upload. |
 | `state_counts` | The whole intent's pool by state, after those checks. |
 
@@ -195,7 +240,8 @@ These are the node defaults. A node can change them.
 | Request body | 32 MB |
 | One row | 64 KiB |
 | `prompt` length | 16 to 16,000 characters |
-| `chosen` / `rejected` length | 8 to 32,000 characters each |
+| `truth` / `chosen` / `rejected` length | 8 to 32,000 characters each |
+| What the judge reads | The first 400 characters of the `prompt` and the first 700 of the `truth` |
 | Near-duplicate prompts | A prompt 85% or more similar to an existing question in the pool is rejected. |
 | Rows per day | 5,000 rows or 32 MiB per contributor, per intent, per UTC day. Rows over the limit wait and are admitted on a later day. |
 | Share of the pool | Once an intent's pool has 200 rows, one contributor may hold at most half of it. Rows over the cap wait until others contribute. |
@@ -214,7 +260,7 @@ and again at every epoch rollover.
 | `admitted` | Passed every check. It joins the pool at the next freeze (below). |
 | `eligible` | In a frozen snapshot of the pool. Only these rows are ever used. |
 | `rejected` | Failed a check. `reason_code` says which. |
-| `superseded` | Another row already holds this question (`reason_code: duplicate_case`). |
+| `superseded` | Another row already holds this question (`reason_code: duplicate_case`), or you replaced this row with a newer upload that has a `truth` (`reason_code: replaced_by_truth`). |
 | `revoked` | Withdrawn from the pool. Not used. |
 
 Reason codes on `rejected` and held rows:
@@ -223,11 +269,12 @@ Reason codes on `rejected` and held rows:
 |---|---|
 | `rate_limited` | Over the daily limit or the pool-share cap. Held, not deleted. |
 | `duplicate_case` | Same normalised prompt as a row already in the pool. |
+| `replaced_by_truth` | Your older row, replaced by your newer upload of the same prompt that carries a `truth`. |
 | `near_duplicate` | The prompt is too similar to an existing question. |
 | `missing_field` | A field the `label_kind` needs is empty. |
-| `identical_answers` | `chosen` and `rejected` are the same. |
+| `identical_answers` | `chosen` and `rejected` are the same, or the `truth` and `rejected` are the same. |
 | `unknown_label_kind` | `label_kind` is not one of the three above. |
-| `too_short` / `too_long` | A field is outside the length limits. |
+| `too_short` / `too_long` | A field, `truth` included, is outside the length limits. |
 | `invalid_utf8` / `control_chars` | The text is not valid UTF-8, or carries control characters. |
 | `schema_mismatch` | The intent's answer is a number, but `chosen` states none. |
 | `malformed_payload` | The stored row could not be read. |
@@ -297,7 +344,8 @@ semantics:
 Upload it to the same endpoint, signed the same way, under the intent it
 answers. A truth source is one row with `label_kind: truth_source` and a
 `source` field. `source` is either the YAML (or JSON) text as a JSON string, or
-the document as a JSON object. The row has no `prompt`, `chosen` or `rejected`.
+the document as a JSON object. The row has no `prompt`, `truth`, `chosen` or
+`rejected`.
 
 ```json
 {"label_kind":"truth_source","source":"version: '1'\nkind: miner\nslug: truth-frankfurter-ecb\nname: Frankfurter\nbase_url: https://api.frankfurter.app\nauth: {type: none}\nendpoints:\n- {path: /latest, external_path: /latest?from=USD, method: GET, intents: [FX_NOW], params: {query: {required: [{name: to, type: string, intents: ['*']}]}}}\n"}
@@ -370,17 +418,23 @@ This keeps every validator scoring an epoch on the same material. You can upload
 at any time; nothing is blocked while an epoch runs. Truth sources follow the
 same rule: a source uploaded during epoch N is first called in epoch N+1.
 
+A row you replace (see [One question, one row](#what-a-row-looks-like)) leaves
+the pool at the next freeze. Snapshots that are already frozen keep the row they
+were frozen with.
+
 A test of a new scoring module reads the snapshot that was active for the epoch
 its sample is drawn from, so a test that has already been seeded keeps using the
 older snapshot.
 
 ## How your rows are used, and how use is recorded
 
-- **Testing half.** Rows are sampled to compare scoring modules. Your rows decide
-  nothing on their own: a sample draws evenly across contributors.
+- **Testing half.** Rows are sampled to compare scoring modules. Each pair is
+  judged with your `truth` as its reference. Your rows decide nothing on their
+  own: a sample draws evenly across contributors.
 - **Ranking half.** Each epoch, a judgment intent with an active snapshot asks
-  its miners one question from this half. When at least one miner's answer to
-  your question is scored, the node records the use: the epoch, the intent, the
+  its miners one question from this half, and the judge compares every answer
+  with that question's `truth`. When at least one miner's answer to your
+  question is scored, the node records the use: the epoch, the intent, the
   question, your address and which scoring module scored it. The record is
   marked final once the ranking it fed is applied. There is no public endpoint
   for this record.
@@ -404,7 +458,7 @@ curl -s "https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?sub
   "count": 2,
   "rows": [
     { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "9a…", "case_id": "41…", "status": "eligible",
-      "provenance_class": "attested", "quality_rules_version": "evalpool-quality-v1",
+      "provenance_class": "attested", "quality_rules_version": "evalpool-quality-v2",
       "created_at": "…", "updated_at": "…" },
     { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "c0…", "case_id": "77…", "status": "rejected",
       "reason_code": "near_duplicate", "provenance_class": "unverified",
@@ -432,7 +486,7 @@ curl -s "https://devnode.telegraphprotocol.com/api/evalpool/status?intent_id=COD
   "by_state": { "eligible": 1180, "quarantine": 40 },
   "submitters": 7,
   "eligible_submitters": 6,
-  "min_submitters": 5,
+  "min_submitters": 3,
   "snapshot": { "corpus_version": "5f1c…", "rows": 1180, "submitters": 6, "activation_epoch": 1043, "...": "..." },
   "active_snapshot": { "corpus_version": "a2d9…", "rows": 1104, "submitters": 6, "activation_epoch": 1041, "...": "..." },
   "current_epoch": 1042
@@ -447,6 +501,7 @@ curl -s "https://devnode.telegraphprotocol.com/api/evalpool/status?intent_id=COD
 | `snapshot` | The most recently frozen snapshot, with the epoch it is active from (`activation_epoch`). It may not be in use yet. `null` until the first freeze. |
 | `active_snapshot` | The snapshot the current epoch uses. `null` when none is active yet. |
 | `current_epoch` | The node's current epoch. |
+| `truth_sources` | For a deterministic or hybrid intent: how many truth sources the active snapshot holds, from how many contributors, and what is still missing before the intent can be scored (`missing`). |
 
 `intent_id` is required here.
 

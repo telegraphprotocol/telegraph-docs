@@ -226,14 +226,14 @@ judged, and therefore how a miner wins traffic.
 |---|---|---|---|
 | **Deterministic** | 1 | The node's **built-in checker**, with no adapter. There is one right answer. The value in each miner's answer is compared with a reference value within the intent's tolerance. The reference is the median of up to 3 public APIs (**truth sources**) uploaded to the [evaluation pool](../scoring/contribute-evaluation-data.md#truth-sources-deterministic-intents). | Being close to the reference. |
 | **Hybrid** | 2 | Both. The built-in checker scores the checkable part against truth sources, an evaluator adapter judges the rest, and the two are combined with the intent's `fusion` rule. | The combined score. |
-| **Judgment** | 3 | A model-based **evaluator adapter**. The answer is open-ended and has no reference. Miners are ranked on questions from the [evaluation pool](../scoring/contribute-evaluation-data.md). | Winning against other miners on the pool's questions. |
+| **Judgment** | 3 | A model-based **evaluator adapter**. The answer is open-ended, so there is no single value to check. The judge compares each answer with the question's **reference answer**. Miners are ranked on questions from the [evaluation pool](../scoring/contribute-evaluation-data.md). | Winning against other miners on the pool's questions. |
 
 A deterministic or hybrid intent carries an **on-chain spec** (below). A judgment
 intent has none.
 
-A judgment or hybrid intent with no evaluator adapter is not scored, and its miners keep
-their previous ranking. The same is true of a deterministic or hybrid intent with
-no truth source in the evaluation pool.
+A judgment or hybrid intent with no evaluator adapter is ranked by the foundation's own score
+(the node's shared Foundation Model, scored alone). A deterministic or hybrid intent with
+no truth source in the evaluation pool is not scored, and its miners keep their previous ranking.
 
 To see which module scores an intent right now:
 

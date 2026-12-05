@@ -84,10 +84,10 @@ Evaluators build the layer that scores miners. Adapter authors build the evaluat
 **What adapter authors do:**
 - Build an Evaluator adapter for a judgment or hybrid Intent: a model adapter exported as a safetensors delta for the shared Foundation Model (see [Train an Evaluator Adapter](../scoring/train-a-scoring-adapter.md)). Deterministic Intents are scored by the node's built-in checker and take no adapter. Comparator modules are no longer accepted. Check an Intent's class with `GET /engine/v1/intents/<intent>`.
 - Register the adapter on-chain with `registerWasm`, on the intent's family (prefix), with a $0.10 bond in test USDC that is returned in full when it is deregistered.
-- A judgment or hybrid script competes with the current Canonical on a hidden sample from the Evaluation Pool. It becomes the new Canonical only if it beats the Canonical's win rate by the replacement margin and clears the minimum win rate. See [Build an Evaluator Adapter](../scoring/build-a-scoring-module.md).
+- A judgment or hybrid script competes with the current Canonical on a hidden sample from the Evaluation Pool. It becomes the new Canonical only if it wins at least 2 more pairs than its opponent (the Canonical, or the foundation's own score when there is none). See [Build an Evaluator Adapter](../scoring/build-a-scoring-module.md).
 
 **What material contributors do:**
-- Upload evaluation material (question + better answer + worse answer) for an intent, signed with their wallet. See [Contribute Evaluation Data](../scoring/contribute-evaluation-data.md).
+- Upload evaluation material (question + reference answer + better answer + worse answer) for an intent, signed with their wallet. See [Contribute Evaluation Data](../scoring/contribute-evaluation-data.md).
 
 **How Evaluators earn:**
 Evaluators share **40% of what agents pay**, in USDC. It is split per intent by its paid demand: 15% of the total to the Canonical adapter that ranks it, 25% to the contributors whose material it used. A share with no owner goes to the Treasury.
