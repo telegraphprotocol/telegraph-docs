@@ -23,7 +23,7 @@ For every answer, the node builds one input from the question, the reference ans
 <the answer being judged>
 ```
 
-The reference answer is the one the evaluation pool's contributor wrote for that question (the `truth` field of the row, see [Contribute Evaluation Data](contribute-evaluation-data.md)). The whole input is cut to 512 tokens, so a long question and reference leave less room for the answer. Train on the same input, or your adapter sees something different from what validators send it. If a question has no reference, the node falls back to the older two-part input (`### Task` and `### Answer`), which the foundation was not trained on.
+The reference answer is the one the evaluation pool's contributor wrote for that question (the `truth` field of the row, see [Contribute Evaluation Data](contribute-evaluation-data.md)). The whole input is cut to 512 tokens, so a long question and reference leave less room for the answer. Train on the same input, or your adapter sees something different from what validators send it. The kit's trainer builds exactly this input. If a question has no reference, the node falls back to the older two-part input (`### Task` and `### Answer`), which the foundation was not trained on.
 
 ## Prerequisites
 
@@ -37,10 +37,10 @@ python3 -m venv .venv
 pip install -r requirements.txt
 go build -o adapterbuild ./cmd/adapterbuild
 go build -o adapterexec ./cmd/adapterexec
-bash scripts/download-foundation.sh
+bash scripts/download-foundation.sh foundation --training-base
 ```
 
-For GPU training, install the appropriate CUDA-enabled PyTorch build for your system. The download script fetches and checks the released manifest, graph, external weights, head, engine and tokenizer into `foundation/`. Keep those files together. Use a kit version whose script fetches the fine-tuned release, `minicheck-deberta-v3-large-512-with-ref-v1`. If your copy fetches the earlier release, download the files from the release page instead (see [Supported Scoring Model](current-models.md#files-you-need)), and build the kit tools from a current kit version: an older build rejects the manifest's `head` entry.
+For GPU training, install the appropriate CUDA-enabled PyTorch build for your system. The download script fetches and checks the released manifest, graph, external weights, head, engine and tokenizer into `foundation/`. `--training-base` also fetches the foundation's PyTorch weights (`model.safetensors`, 1.74 GB, and `config.json`) into `foundation/training-base/`; only adapter trainers need them (see [Supported Scoring Model](current-models.md#files-you-need)). Keep all these files together. Use a current kit: an older build rejects the manifest's `head` entry.
 
 ## 1. Prepare preference pairs
 
@@ -50,9 +50,9 @@ Write `pairs.jsonl`, one object per line. Each example needs the question, a ref
 {"prompt":"Review this function for correctness: ...", "truth":"The reference answer for this question ...", "chosen":"A precise review identifying the actual defect ...", "rejected":"An incorrect or incomplete review ..."}
 ```
 
-Check your kit version's README for the field name its trainer reads for the reference answer and for how it applies the reference template above.
+The trainer reads the reference from `truth` (or `reference`; for a Hugging Face dataset use `--reference-col`). Every training row needs one: rows without it are skipped and counted, unless you pass `--allow-no-reference`, which trains them on the two-part input instead. Hybrid intents are not covered by this version of the kit.
 
-Use representative examples for the target intent or family and separate held-out data. The trainer checks dataset quality, then checks held-out ordering accuracy. Use enough examples to pass those checks; the line above illustrates the format only.
+Use representative examples for the target intent or family and separate held-out data. Check the file first with `python -m float_runtime.train_adapter --intent CODE_REVIEW --data pairs.jsonl --check-data`: it runs the dataset quality gate in seconds. It also warns, without failing, when a rule that just picks the answer closest to the reference already solves the data, because the model may then learn to copy the reference instead of judging. The trainer checks dataset quality, then checks held-out ordering accuracy. Use enough examples to pass those checks; the line above illustrates the format only.
 
 ## 2. Train
 
@@ -61,7 +61,7 @@ python -m float_runtime.train_adapter \
   --intent CODE_REVIEW --data pairs.jsonl --out runs/CODE_REVIEW
 ```
 
-The base is pinned to `lytang/MiniCheck-DeBERTa-v3-Large` revision `2f2d01a54fa022a7ffadb76260e1ea8bc88c82bb`, and the foundation you export against holds its fine-tuned weights. Defaults train query/value LoRA at rank 8, alpha 16, and save the two-class `classifier`. Pairwise reward is `logit[1] - logit[0]`. The pinned tokenizer must match the node, and so must the judge input above. Input length must be 1–512; rank must be 1–16. `--help` lists optimization and data options.
+Training starts from the foundation's own PyTorch weights in `foundation/training-base/` (`--base-checkpoint` points elsewhere). The trainer checks their SHA-256 hashes and the tokenizer's, and refuses any other model, including the original `lytang/MiniCheck-DeBERTa-v3-Large`: an adapter is a delta on the weights validators run, so it must be trained on exactly those. Defaults train query/value LoRA at rank 8, alpha 16, and save the two-class `classifier`. Pairwise reward is `logit[1] - logit[0]`. The pinned tokenizer must match the node, and so must the judge input above. Input length must be 1–512; rank must be 1–16. The trainer reports how many inputs are cut at the maximum length. `--help` lists optimization and data options.
 
 Training saves the PEFT checkpoint under `runs/CODE_REVIEW/adapter/` and a result record. A local training PASS does not qualify the adapter for network use.
 
@@ -75,7 +75,7 @@ python tools/minicheck/export_adapter.py \
   --out runs/CODE_REVIEW/CODE_REVIEW.safetensors
 ```
 
-Use the intent's actual class (`judgment` or `hybrid`) and registered family prefix. The exporter accepts plain LoRA attention targets and a saved classifier; unsupported trained weights, DoRA, rsLoRA and rank/alpha patterns are refused. It never merges or includes the base weights.
+Use the intent's actual class (`judgment`) and registered family prefix. The exporter accepts plain LoRA attention targets and a saved classifier; unsupported trained weights, DoRA, rsLoRA and rank/alpha patterns are refused. It never merges or includes the base weights.
 
 ## 4. Validate and smoke-score the actual package
 

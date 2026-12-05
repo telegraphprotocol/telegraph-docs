@@ -178,9 +178,12 @@ curl -s -X POST "$NODE/api/evalpool/submissions?intent_id=$INTENT&submitter=$ADD
 Use `--data-binary`, not `-d`. `curl -d` strips the newlines, so the node hashes
 different bytes than you signed and the upload fails with `signer_mismatch`.
 
-Uploads change the live pool, so read your file through before you send it:
-every `preference_pair` row needs its `truth`. Before you upload, look at the
-intent's pool with `GET /api/evalpool/status?intent_id=<INTENT>` (see
+Uploads change the live pool, so check your file before you send it: every
+`preference_pair` row needs its `truth`. The adapter kit's data check
+([`--check-data`](train-a-scoring-adapter.md#2-train)) runs the same dataset quality gate on
+a file of `prompt`, `chosen` and `rejected` rows in seconds; it does not look at `truth`.
+Before you upload, look at the intent's pool with
+`GET /api/evalpool/status?intent_id=<INTENT>` (see
 [Checking your rows](#checking-your-rows)).
 
 There is no fee or bond for uploading.

@@ -4,7 +4,7 @@ description: Move existing adapter work and nodes to the supported 512-token Min
 
 # Upgrading to the Shared Foundation Model
 
-The supported participant workflow uses **MiniCheck-DeBERTa-v3-Large, fine-tuned to judge an answer against a reference**, **512 tokens**, and `lora-v2` safetensors deltas. Download the [fine-tuned MiniCheck 512 release](https://github.com/telegraphprotocol/telegraph-foundation/releases/tag/minicheck-deberta-v3-large-512-with-ref-v1) and follow [Train an Evaluator Adapter](train-a-scoring-adapter.md). The files and hashes are on [Supported Scoring Model](current-models.md).
+The supported participant workflow uses **MiniCheck-DeBERTa-v3-Large, fine-tuned to judge an answer against a reference**, **512 tokens**, and `lora-v2` safetensors deltas. Download the [fine-tuned MiniCheck 512 release](https://github.com/telegraphprotocol/telegraph-foundation/releases/tag/minicheck-deberta-v3-large-512-with-ref-v1-with-training-base) and follow [Train an Evaluator Adapter](train-a-scoring-adapter.md). The files and hashes are on [Supported Scoring Model](current-models.md).
 
 This release replaces the earlier `minicheck-deberta-v3-large-512-v1`. The two have different identities, so nothing built for one works on the other.
 
