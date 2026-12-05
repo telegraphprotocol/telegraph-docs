@@ -52,14 +52,18 @@ Send the message exactly as signed, in the `message` field, with the signature i
 | `MINER`, `WASM` | `POST /hackathon/signed/submissions` |
 | `EVAL` | `POST /hackathon/signed/eval-submissions` |
 
-A miner or WASM needs the same answers as the submit page:
+Every submit and edit, on any track, needs who to contact if the entry wins:
+
+- `contactName`, `contactEmail` (a valid email) and `discordUsername`
+
+A miner or WASM also needs the same answers as the submit page:
 
 - `projectName`, `githubUrl` (a public GitHub repo), `accessUrl`, `howToRun`, `evidence` and `publicSummary`
 - `missions`: at least one Season II mission slug: `exchange`, `stablecoin`, `institutional-markets`, `legal`, `conflict-intelligence`, `resources-and-agriculture`, `consumer-platform`, `commodities`, `personal-agent`, `model-economy`, `autonomous-systems`, `mining-and-power`, `asset-management`, `web3-defi`, `consumer-automation`
 - `details`: for a miner, `pairs` (the Intents it serves), and optionally `consumption`; for a WASM, `intent`, `version` and `baseline`
 - optional: `demoUrl`, `liveUrl`, `contentLinks` (each an `https://` link)
 
-Eval material needs only `message` and `signature`. Every other answer is optional, but any missions given must come from the list above.
+Eval material needs only `message`, `signature` and the three contact fields. Every other answer is optional, but any missions given must come from the list above.
 
 ```js
 import { privateKeyToAccount } from "viem/accounts";
@@ -81,6 +85,9 @@ const res = await fetch("https://backend.telegraphprotocol.com/hackathon/signed/
   body: JSON.stringify({
     message,
     signature: await wallet.signMessage({ message }),
+    contactName: "Ada Lovelace",
+    contactEmail: "ada@example.com",
+    discordUsername: "ada_dev",
     projectName: "MISO grid power truth source",
   }),
 });
