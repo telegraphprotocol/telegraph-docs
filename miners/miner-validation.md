@@ -136,10 +136,12 @@ Here `FX_NOW_EUR` failed. With `enforce`, this registration is rejected. On a no
 
 Every epoch (3 hours on the testnet), the node asks each live miner a scoring question for each intent it declares.
 
-- **Not being reachable in 2 epochs in a row disqualifies the miner for that intent.** That means a timeout or `408`, a lost or refused connection, or a `5xx`. A `4xx` scores 0 for that question but does not count.
+- **Not being reachable in 2 epochs in a row disqualifies the miner for that intent.** That means no answer within **3 minutes** (a timeout), a `408`, a lost or refused connection (including DNS and TLS errors), or a `5xx`. A `4xx` (including `429`) scores 0 for that question but does not count.
+- **One failed epoch counts once.** If the node asks several questions for the intent in the same epoch, all the failures together add 1 to the count.
+- **A good answer in between resets the count.** A `4xx` or an empty or all-null `200` does not reset it. An epoch in which the node did not ask you neither adds to the count nor resets it.
 - A disqualified miner is not asked, ranked or routed for that intent. Your other intents are not affected.
-- A new epoch or a node restart does not lift it.
-- If the node reaches no miner at all for a question, it checks its own internet connection. If that check fails too, the problem is on the node's side, and nobody's count goes up.
+- A new epoch or a node restart does not lift it. The count is kept in the node's database.
+- **A node outage does not count.** If the node reaches no miner at all for a question, it checks its own internet connection (two public addresses, 3 seconds). If that check fails, the problem is on the node's side: nobody's count goes up and the earlier ranking for that question is kept. If it passes, the failures count against the miners as usual.
 - Check your status with `GET https://devnode.telegraphprotocol.com/miner-status?miner=<slug>`.
 
 **To get back in**, fix the miner first. Then call `requalifyMiner(registrationId, intent)`, or send an `updateMiner` that keeps the same slug. Both work on the main node. The steps, examples and revert messages are in [Disqualified for an Intent?](requalify-miner.md).

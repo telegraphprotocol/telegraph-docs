@@ -15,9 +15,9 @@ Disqualification is not the validation a node runs when a new miner registers. F
 
 Every epoch (3 hours on the testnet), the node asks each miner a scoring question for each intent it declares.
 
-- **Cannot be reached** means a timeout (or `408`), a refused or reset connection, a DNS or TLS error, or a `5xx`.
+- **Cannot be reached** means no answer within 3 minutes (a timeout), a `408`, a refused or reset connection, a DNS or TLS error, or a `5xx`. Several failed questions for the same intent in one epoch count as one failed epoch.
 - A **`4xx`** (`400`, `404`, `422`, `429` and so on), an **empty or malformed `200`**, or a `200` whose fields are **all null** is not counted. It scores 0 for that question, and that is all.
-- **In a row** means no good answer between the two failed epochs. An epoch in which the node did not ask you does not count, and does not break the row.
+- **In a row** means no good answer between the two failed epochs. Only a good answer resets the count: a `4xx` or an empty `200` between two failures does not. An epoch in which the node did not ask you does not count, and does not break the row.
 - **A node outage does not count.** If the node reaches no miner at all for a question, it checks its own internet connection. If that check fails too, nobody's count goes up.
 
 After 2 failed epochs in a row, your miner is **disqualified for that one intent**:
