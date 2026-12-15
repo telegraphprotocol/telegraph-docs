@@ -134,7 +134,7 @@ Here `FX_NOW_EUR` failed. With `enforce`, this registration is rejected. On a no
 
 ## Part 2: Disqualification during epochs
 
-Every epoch (3 hours on the testnet), the node asks each live miner a scoring question for each intent it declares.
+Every epoch (3 hours on the testnet), the node asks each live miner a scoring question for each intent it declares. If a miner does not return a valid answer for an intent in 2 epochs in a row, it is disqualified for that intent. It is no longer asked, ranked or routed for that intent, and your other intents are not affected.
 
 - **Not returning a valid response in 2 epochs in a row disqualifies the miner for that intent.** The node waits up to **3 minutes** for each answer. It does not list which kinds of failure count, so answer every question properly.
 - **One failed epoch counts once.** If the node asks several questions for the intent in the same epoch, all the failures together add 1 to the count.
@@ -144,7 +144,14 @@ Every epoch (3 hours on the testnet), the node asks each live miner a scoring qu
 - **A node outage does not count.** If the node reaches no miner at all for a question, it checks its own internet connection (two public addresses, 3 seconds). If that check fails, the problem is on the node's side: nobody's count goes up and the earlier ranking for that question is kept. If it passes, the failures count against the miners as usual.
 - Check your status with `GET https://devnode.telegraphprotocol.com/miner-status?miner=<slug>`.
 
-**To get back in**, fix the miner first. Then call `requalifyMiner(registrationId, intent)`, or send an `updateMiner` that keeps the same slug. Both work on the main node. The steps, examples and revert messages are in [Disqualified for an Intent?](requalify-miner.md).
+**Automatic retry.** A disqualified miner is not left out for ever. **30 epochs** after the disqualification, the node sends it one question. If the miner returns a valid answer (it does not have to be correct), it is asked and ranked again from the next epoch, with a fresh count.
+
+- If the retry fails, the node waits another 30 epochs and tries once more.
+- **After 2 failed retries the disqualification is permanent.** Only the owner can lift it, as below.
+- A miner that comes back and is disqualified again within 30 epochs keeps the retries it already used. After 30 clean epochs they are forgotten.
+- A failure on the node's own side (it could not build the question or reach out) never counts as a failed retry.
+
+**To get back in sooner**, fix the miner first. Then call `requalifyMiner(registrationId, intent)`, or send an `updateMiner` that keeps the same slug. Both work on the main node. The owner can lift a given intent at most 3 times per 30 epochs. Lifting it also clears the retry count, even for a permanent disqualification. The steps, examples and revert messages are in [Disqualified for an Intent?](requalify-miner.md).
 
 ### How it differs from a validation failure
 

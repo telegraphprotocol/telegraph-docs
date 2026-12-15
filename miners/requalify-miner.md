@@ -24,7 +24,9 @@ After 2 failed epochs in a row, your miner is **disqualified for that one intent
 
 - The node does not ask it, rank it, or route requests to it for that intent. It earns nothing from that intent.
 - Your other intents are not affected.
-- A new epoch or a node restart does not lift it. Only the wallet that owns the registration can lift it, in one of the two ways below.
+- A new epoch or a node restart does not lift it.
+- **Automatic retry:** 30 epochs after the disqualification the node sends the miner one question. A valid answer brings it back from the next epoch, with a fresh count. A failed retry waits another 30 epochs, and **after 2 failed retries the disqualification is permanent**.
+- To come back sooner, or after a permanent disqualification, the wallet that owns the registration can lift it in one of the two ways below, at most 3 times per intent per 30 epochs.
 
 The node keeps the disqualification off chain. The on-chain call is how you tell the nodes to lift it. The main node has applied this rule since 27 November 2026. The two ways back work from 29 November 2026, 06:47 UTC.
 
@@ -62,7 +64,7 @@ The `miner` filter matches the slug exactly. The list returns 100 rows per page.
 | `online` | Asked and routed as normal. After a lift, `reason` says `requalified by owner` | Nothing |
 | `suspicious` | One spot check got an empty answer. No effect on routing yet | Check your miner |
 | `offline` | No response in this epoch (timeout, lost connection, `408` or `5xx`), or 2 failed spot checks in a row. It ends when the next epoch scores the intent again | Fix the miner. It comes back by itself |
-| `disqualified` | Not reachable in 2 epochs in a row. It stays until you lift it | Fix the miner, then use [Option 1](#option-1-requalifyminer-recommended) or [Option 2](#option-2-updateminer) |
+| `disqualified` | Not reachable in 2 epochs in a row. The node retries it after 30 epochs (permanent after 2 failed retries), or you lift it | Fix the miner, then use [Option 1](#option-1-requalifyminer-recommended) or [Option 2](#option-2-updateminer) |
 
 To see why each epoch failed, read your scoring rows. A failed call has a `failure_reason`:
 
