@@ -114,22 +114,25 @@ will fail — a `422` you are not charged for. See
 
 ### MCP server
 
-The zero-crypto-code path. A local Node process holds the key, pays from your
-escrow, and gives your agent runtime Telegraph's tools. Run `npx -y
-@telegraphprotocol/telegraph-protocol-mcp@latest setup` once, then add:
+The zero-crypto-code path. A local Node process gives your agent runtime
+Telegraph's tools and pays from your Anjoman account with an
+[API key](api-keys.md): no wallet and no `setup`. Add:
 
 ```json
 {
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"]
+      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
+      "env": { "TELEGRAPH_API_KEY": "anjoman_your_key_here" }
     }
   }
 }
 ```
 
-Node.js 20 or later is required.
+Node.js 20 or later is required. To pay from your own wallet instead, leave the
+key out and run `setup` once: see
+[Advanced: your own wallet](mcp-server.md#advanced-your-own-wallet).
 
 → [AI Agents (MCP)](mcp-server.md)
 
