@@ -267,14 +267,14 @@ The [Telegraph MCP server](mcp-server.md) accepts an API key in place of a walle
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"],
+      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
       "env": { "TELEGRAPH_API_KEY": "anjoman_your_key_here" }
     }
   }
 }
 ```
 
-This needs version 2.1.0 or later of the server; the auto-routed ask (`telegraph_ask_auto`) and the miner call (`telegraph_ask_miner`) need 2.2.0. See [API key mode](mcp-server.md#api-key-mode) for what changes.
+This needs version 2.1.0 or later of the server, and the daily limit in key mode needs 2.4.1; `@latest` makes sure an older copy on the machine is not used. See [API key mode](mcp-server.md#api-key-mode) for what changes.
 
 ---
 
