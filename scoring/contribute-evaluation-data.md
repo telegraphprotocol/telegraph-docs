@@ -291,8 +291,7 @@ Truth sources skip the prompt and answer checks above. A truth source is a
 
 ### The material check
 
-On a node that has the material check turned on (`MATERIAL_CHECK=true`), every
-question is also read once to see whether it holds what a provider needs to
+On a node, every question is also read once to see whether it holds what a provider needs to
 answer it and what the judge needs to evaluate the answer: the inputs, nothing
 contradicting itself, nothing the answer is given away by, and a subject that
 matches the intent. The check is a model's judgment and every claim it makes is
@@ -309,7 +308,7 @@ Only a person's decline and an off-intent finding reject a row. Everything else
 that the check cannot complete is held, never deleted. A new version of the
 check re-reads the material; a verdict a person decided is never replaced. Your
 `/mine` status shows the state of each of your rows, and the upload response
-carries a `material_check` count when the check is on.
+carries a `material_check` count.
 
 To get a question through at once, put into it everything a provider needs:
 the inputs the question refers to (the text to classify, the code to review,
