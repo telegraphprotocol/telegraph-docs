@@ -116,14 +116,14 @@ will fail — a `422` you are not charged for. See
 
 The zero-crypto-code path. A local Node process holds the key, pays from your
 escrow, and gives your agent runtime Telegraph's tools. Run `npx -y
-@telegraphprotocol/telegraph-protocol-mcp setup` once, then add:
+@telegraphprotocol/telegraph-protocol-mcp@latest setup` once, then add:
 
 ```json
 {
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"]
+      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"]
     }
   }
 }

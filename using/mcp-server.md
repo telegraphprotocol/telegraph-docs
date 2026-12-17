@@ -46,7 +46,7 @@ You do this once. It takes about ten minutes, most of it waiting for test funds.
 ### 1. Make your Telegraph wallet
 
 ```bash
-npx -y @telegraphprotocol/telegraph-protocol-mcp setup
+npx -y @telegraphprotocol/telegraph-protocol-mcp@latest setup
 ```
 
 Press Enter to create a new wallet, then Enter again to save it. Setup prints the wallet's **address** (it starts with `0x`). Copy it: you need it in the next step.
@@ -65,7 +65,7 @@ The testnet runs on Ethereum Sepolia, so there's no real money. The wallet needs
 Check that both arrived:
 
 ```bash
-npx -y @telegraphprotocol/telegraph-protocol-mcp status
+npx -y @telegraphprotocol/telegraph-protocol-mcp@latest status
 ```
 
 `wallet_usdc` and `wallet_eth` should both be above zero.
@@ -73,7 +73,7 @@ npx -y @telegraphprotocol/telegraph-protocol-mcp status
 ### 3. Move the USDC into escrow
 
 ```bash
-npx -y @telegraphprotocol/telegraph-protocol-mcp fund 1
+npx -y @telegraphprotocol/telegraph-protocol-mcp@latest fund 1
 ```
 
 It shows the balances and asks before it sends anything. Type `y`. An ask costs about $0.01, so 1 USDC covers about 100 of them.
@@ -90,7 +90,7 @@ To confirm it was paid, run `status` again: `spent_today_usd` goes up by the cos
 
 ### Commands
 
-Run these in a terminal, each after `npx -y @telegraphprotocol/telegraph-protocol-mcp`:
+Run these in a terminal, each after `npx -y @telegraphprotocol/telegraph-protocol-mcp@latest`:
 
 | Command | What it does |
 |---|---|
@@ -106,9 +106,8 @@ Run these in a terminal, each after `npx -y @telegraphprotocol/telegraph-protoco
 
 | Tool | Cost | What it does |
 |---|---|---|
-| `telegraph_ask` | ~$0.01 | Ask a question, optionally with an exact intent and params. The node routes it to the top live miner |
+| `telegraph_ask` | ~$0.01 per miner used | Ask a question: the node's agent asks the top live miners within a maximum budget (`TELEGRAPH_MAX_BUDGET_USDC`, default $0.26) and writes one answer. With an exact intent and params, that intent's top live miner answers and the next ones fill in what it missed |
 | `telegraph_ask_miner` | The miner's price | Miner call: ask one miner you choose, or call one of its endpoints directly |
-| `telegraph_ask_auto` | ~$0.01 per miner used | [API key mode](#api-key-mode) only: the node's auto-routed ask, without Anjoman's agent |
 | `telegraph_find_intents` | Free | Search the intents (kinds of question) |
 | `telegraph_intent` | Free | One intent's kind, params, answer fields and top miners |
 | `telegraph_find_miners` | Free | An intent's miners with rank, score, price and endpoints, or a word search over all miners |
@@ -139,7 +138,7 @@ If you have an Anjoman account, you can skip the wallet. Create an [API key](api
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"],
+      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
       "env": { "TELEGRAPH_API_KEY": "anjoman_your_key_here" }
     }
   }
@@ -148,14 +147,13 @@ If you have an Anjoman account, you can skip the wallet. Create an [API key](api
 
 No `setup` is needed. With a key set, the wallet is not used, and:
 
-- **`telegraph_ask`** is a multi-miner call through your Anjoman account's agent. It splits the request across intents and miners, combines their answers and writes one reply. A question can take up to a minute.
-- **`telegraph_ask_auto`** is the node's auto-routed ask, without the agent: the node picks the top live miner for the question (or an exact intent with params) and asks the next ranked ones for what it missed. It holds a budget of $0.26 while it runs, and only the miners whose answers are used are billed. Needs version 2.2.0 or later.
-- **`telegraph_ask_miner`** is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price. Needs version 2.2.0 or later.
-- **All three are paid from your account's escrow balance.**
+- **`telegraph_ask`** asks the node exactly as wallet mode does: a question alone goes to the node's agent, which asks the best-ranked live miners it needs; an intent with params goes to that intent's top live miner, and the next ones are asked for what it missed. Each ask carries its own maximum budget (`TELEGRAPH_MAX_BUDGET_USDC`, $0.26 by default), and only the miners whose answers are used are billed. A question can take up to a minute.
+- **`telegraph_ask_miner`** is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price.
+- **Both are paid from your account's escrow balance.**
 - **`telegraph_account`** shows the account's escrow balance and what its last jobs cost. Top up on the website: the server cannot deposit.
 - **`telegraph_deposit` is not offered.** A key cannot move funds.
 - **The free tools** work as before.
-- **The spending limits above do not apply.** Your account's balance does, and so do the key's own limits: 30 requests a minute and an optional expiry date. Revoke the key on the [API keys page](https://anjoman.ai/dashboard/api-keys) to cut an agent off at once.
+- **The daily limit above also applies** (version 2.4.1 or later), counted by this server in `TELEGRAPH_HOME`. So do your account's balance and the key's own limits: 30 requests a minute and an optional expiry date. Revoke the key on the [API keys page](https://anjoman.ai/dashboard/api-keys) to cut an agent off at once.
 
 Treat the key like a password: it can spend your balance. Keep it in an agent's settings, not in a repository.
 
@@ -170,6 +168,7 @@ All optional. Set them as environment variables for the server, in your agent's 
 | `TELEGRAPH_PAYMENT` | `escrow` | `escrow`, `auto` (escrow, then x402) or `x402` |
 | `TELEGRAPH_MAX_ASK_USD` | `0.5` | The most one ask may cost. `0` means no limit |
 | `TELEGRAPH_DAILY_LIMIT_USD` | `5` | The most all asks may cost in a UTC day. `0` means no limit |
+| `TELEGRAPH_MAX_BUDGET_USDC` | `260000` | The maximum budget each `telegraph_ask` sends the node, in micro-USDC ($0.26), never above `TELEGRAPH_MAX_ASK_USD`. `0` sends none: one miner answers |
 | `TELEGRAPH_HOME` | `~/.telegraph` | Where the wallet and the day's spending are kept |
 | `TELEGRAPH_API_KEY` | None | An Anjoman [API key](api-keys.md) (`anjoman_…`). Switches to [key mode](#api-key-mode): no wallet is used |
 | `TELEGRAPH_API_URL` | `https://backend.telegraphprotocol.com` | Where the API key is used |
@@ -182,11 +181,15 @@ All optional. Set them as environment variables for the server, in your agent's 
 
 ## Integration guides
 
-On the [Integrations page](https://anjoman.ai/dashboard/integrations), **Add Telegraph** sets up Claude Desktop, Cursor, VS Code, Goose and Hermes in one click. That click only adds the server to your app. It doesn't make or fund a wallet, so your first question still needs [Setup](#setup) above. The guides below are the same setup by hand.
+On the [Integrations page](https://anjoman.ai/dashboard/integrations), **Add Telegraph** makes an Anjoman API key and sets up Claude Desktop, Cursor, VS Code, Goose and Hermes in one click (Claude Desktop and Goose ask you to paste the key). No wallet is needed: asks are paid from your Anjoman balance. The guides below are the same setup by hand.
 
 The first time you ask something, your app may ask you to approve the `telegraph_ask` tool. That's normal: approve it once and it won't ask again.
 
-Every guide assumes you've run `setup`. No key goes in any of these configs: the server uses the wallet `setup` saved. Ready-made files are in the repository's [examples](https://github.com/telegraphprotocol/telegraph-mcp/tree/main/examples) folder.
+The configs below use the wallet that `setup` saved. **With an Anjoman API key instead,** skip `setup` and add `TELEGRAPH_API_KEY` to the server's environment in your app's config, as in [API key mode](#api-key-mode) (`"env": { "TELEGRAPH_API_KEY": "anjoman_…" }` in JSON, `env:` in Continue's YAML, `envs:` in Goose's).
+
+Every config says `@latest`, so your agent always starts the newest release, even if an older copy is on your computer. That asks npm for the version each time it starts. To stay on one release instead (and start without asking npm), write the version in its place, for example `@telegraphprotocol/telegraph-protocol-mcp@2.4.1`, and change it yourself when you update.
+
+Ready-made files are in the repository's [examples](https://github.com/telegraphprotocol/telegraph-mcp/tree/main/examples) folder.
 
 ### Claude Desktop
 
@@ -197,7 +200,7 @@ Every guide assumes you've run `setup`. No key goes in any of these configs: the
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"]
+      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"]
     }
   }
 }
@@ -214,7 +217,7 @@ Choose `cursor` when `setup` offers to add Telegraph, or run `install cursor`. T
 For VS Code's built-in chat, run:
 
 ```bash
-code --add-mcp '{"name":"telegraph","command":"npx","args":["-y","@telegraphprotocol/telegraph-protocol-mcp"]}'
+code --add-mcp '{"name":"telegraph","command":"npx","args":["-y","@telegraphprotocol/telegraph-protocol-mcp@latest"]}'
 ```
 
 This adds `telegraph` to VS Code's MCP servers. Ask in the Chat view in Agent mode.
@@ -222,8 +225,17 @@ This adds `telegraph` to VS Code's MCP servers. Ask in the Chat view in Agent mo
 ### Claude Code
 
 ```bash
-claude mcp add --scope user telegraph -- npx -y @telegraphprotocol/telegraph-protocol-mcp
+claude mcp add --scope user telegraph -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest
 ```
+
+With an Anjoman API key, read it in first so it is not shown and not saved in your shell history (paste the key, then press Enter), then add the server with it:
+
+```bash
+read -rs TELEGRAPH_API_KEY
+claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY="$TELEGRAPH_API_KEY" -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest
+```
+
+Claude Code saves the key in its own settings file, like any other app here.
 
 Check it with `claude mcp list`.
 
@@ -241,7 +253,7 @@ mcpServers:
     command: npx
     args:
       - "-y"
-      - "@telegraphprotocol/telegraph-protocol-mcp"
+      - "@telegraphprotocol/telegraph-protocol-mcp@latest"
 ```
 
 Continue only uses MCP tools in **Agent** mode.
@@ -259,7 +271,7 @@ extensions:
     cmd: npx
     args:
       - -y
-      - "@telegraphprotocol/telegraph-protocol-mcp"
+      - "@telegraphprotocol/telegraph-protocol-mcp@latest"
     timeout: 300
 ```
 
@@ -268,7 +280,7 @@ Start a new Goose session. `goose info` shows where your config file is.
 ### Hermes
 
 ```bash
-hermes mcp add telegraph --command npx --args -y @telegraphprotocol/telegraph-protocol-mcp
+hermes mcp add telegraph --command npx --args -y @telegraphprotocol/telegraph-protocol-mcp@latest
 ```
 
 It connects, lists 8 tools and asks to enable them: press Enter. The entry is saved under `mcp_servers` in `~/.hermes/config.yaml`. Restart Hermes Desktop, or run `/reload-mcp` in a session, to use it.
@@ -276,7 +288,7 @@ It connects, lists 8 tools and asks to enable them: press Enter. The entry is sa
 ### OpenClaw
 
 ```bash
-openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp
+openclaw mcp add telegraph --command npx --arg=-y --arg @telegraphprotocol/telegraph-protocol-mcp@latest
 openclaw mcp doctor telegraph --probe
 ```
 
@@ -299,7 +311,7 @@ async def main():
         "telegraph": {
             "transport": "stdio",
             "command": "npx",
-            "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"],
+            "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
         }
     })
     tools = await client.get_tools()
@@ -328,7 +340,7 @@ const client = new MultiServerMCPClient({
   telegraph: {
     transport: "stdio",
     command: "npx",
-    args: ["-y", "@telegraphprotocol/telegraph-protocol-mcp"],
+    args: ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"],
   },
 });
 
@@ -361,7 +373,7 @@ Add the plugin and the server to your character (`src/character.ts` in a new pro
         "telegraph": {
           "type": "stdio",
           "command": "npx",
-          "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"]
+          "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"]
         }
       }
     }
@@ -380,7 +392,7 @@ Any client that can start a local stdio MCP server works. Most take this block:
   "mcpServers": {
     "telegraph": {
       "command": "npx",
-      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp"]
+      "args": ["-y", "@telegraphprotocol/telegraph-protocol-mcp@latest"]
     }
   }
 }
@@ -401,19 +413,14 @@ Any client that can start a local stdio MCP server works. Most take this block:
 | The agent doesn't use Telegraph | Say "Use Telegraph" in your question, and check the server is listed in the agent's MCP or tools settings |
 | Your app asks to approve a Telegraph tool | Normal the first time you use it. Approve it |
 | The server stops with "At least one private key is required" | Your computer has an old copy of the server saved. Run `rm -rf ~/.npm/_npx`, then restart the agent |
-| You used **Add Telegraph** on the Integrations page but asking fails | That click only adds the server; it doesn't make or fund a wallet. Do [Setup](#setup) above, then ask again |
+| You used **Add Telegraph** on the Integrations page but asking fails | Check your Anjoman balance, and that the key is still active on the [API keys page](https://anjoman.ai/dashboard/api-keys) |
+| With an API key set, only the free tools work, or the log shows a version below 2.4.1 | An older copy of the server runs. Remove a global install with `npm uninstall -g @telegraphprotocol/telegraph-protocol-mcp`, make sure the config says `@latest`, then restart the agent |
 
 ---
 
 ## Skill registration
 
-Agent runtimes that support the `.agents/skills/` convention can load a Skill descriptor alongside the MCP server. It tells the runtime when to reach for Telegraph without being asked. The repository ships one at:
-
-```
-.agents/skills/telegraph/SKILL.md
-```
-
-Copy or symlink the `.agents/skills/telegraph/` directory into your runtime's skills path. For OpenClaw that's `~/.openclaw/skills/`, and the skill stays dormant until `mcp.servers.telegraph` is configured.
+The repository ships one skill, `anjoman` (`skills/anjoman/`). It asks Telegraph through your Anjoman account with an API key and needs no MCP server. See the [Anjoman skill](anjoman-skill.md) guide to install it.
 
 ---
 

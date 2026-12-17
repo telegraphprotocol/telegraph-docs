@@ -6,18 +6,16 @@ description: Install the Anjoman skill so your AI agent uses Anjoman whenever a 
 
 The Anjoman skill makes Anjoman your agent's default for outside intelligence. You install it once and add an API key. After that, whenever a task needs live data, research or a specialist check, your agent sends the request to Anjoman on its own, even if you never mention Anjoman or Telegraph, and brings the answer back into your normal session.
 
-Anjoman does the work: it plans the request, picks ranked specialist miners from the Telegraph network (one or several, in parallel or in order), checks what is missing, retries what failed and writes one combined answer. The skill does not rebuild any of that. It carries your request to Anjoman and reports what came back.
+The Telegraph network does the work: its agent asks the best-ranked specialist miners it needs, within a maximum budget, and writes one answer. The skill does not rebuild any of that. It carries your request through your Anjoman account and reports what came back.
 
 ---
 
 ## What you get
 
 - **One entry point for everything.** You do not decide whether a task needs one miner, several, or a whole workflow. Anjoman decides.
-- **Follow-ups that keep their context.** Your agent continues the same conversation, so "and in euros?" works.
-- **A spending limit that you control.** There is none unless you set one, and your account balance is the only limit. [Spending](#spending) shows how to set one.
-- **Progress while it works**, so a request that takes a minute does not look stuck.
-- **The full picture of each answer:** the status, the cost, which specialist answered each step, the payment receipts and the sources.
-- **Honest failures.** A partial answer, a request stopped by the spending limit and a rejected key are each reported as what they are.
+- **A spending limit that you control.** Every request carries a maximum budget ($0.26 by default), and your own limit in Anjoman always holds. [Spending](#spending) shows how to set one.
+- **The full picture of each answer:** the status, the cost, which miner answered and the payment receipt.
+- **Honest failures.** A partial answer, a request your limit or balance cannot cover and a rejected key are each reported as what they are.
 - **Nothing to configure.** No MCP server, no wallet and no extra dependencies. It needs Node.js 18 or later.
 
 It does not take over your agent. It is for requests that need information or analysis from outside your project and conversation: live prices and market data, weather, news, web or academic research, security or compliance checks, wallet or contract risk, fact checks, and research that needs several sources. Editing code and files, running tests and anything your project already answers stay with your agent's own tools.
@@ -118,7 +116,7 @@ The agent recognises that this needs outside data, runs the skill, and answers f
 The skill is a folder with two parts:
 
 - `SKILL.md` tells the agent when to use it and how to read the result. Agents decide whether to load a skill from its description, which is why it works without being named.
-- `scripts/anjoman.mjs` is one file with no dependencies. It sends your request to Anjoman's `/agent/chat` with your key, follows the progress, and prints the answer followed by a report.
+- `scripts/anjoman.mjs` is one file with no dependencies. It sends your request to the Telegraph network's ask (`/engine/ask`) through your Anjoman account, with your key and a maximum budget, and prints the answer followed by a report.
 
 The agent runs it like this:
 
@@ -126,72 +124,50 @@ The agent runs it like this:
 node scripts/anjoman.mjs ask "What is Bitcoin trading at right now?"
 ```
 
-Progress lines go to the error output while it works, so the answer stays clean. A request takes from a few seconds to a few minutes.
+A request answers in one reply, usually within a minute.
 
 ### The report
 
-Every answer ends with a short report:
+Every answer is the answer's fields, then a short report:
 
 ```
-The current price of Bitcoin is 63,753.70 USD, according to Kraken Spot Price.
-
-— Anjoman —
+— Anjoman · ask —
 Status: complete
+Intent: CRYPTO_PRICE_USD
+Miner: Kraken Spot Price (id 2865)
 Cost: $0.01
-Conversation: f97fb7f5-…  (pass --conversation f97fb7f5-… to continue it)
-Job: 4d2d227b-…
-Steps:
-  1. CRYPTO_PRICE_USD → Kraken Spot Price: answered · 13.2s
-Receipts:
-  CRYPTO_PRICE_USD: 0xca1802bb…
-Sources:
-  CRYPTO_PRICE_USD — Kraken Spot Price [receipt 0xca1802bb…]
+Receipt: 0xca1802bb…
 ```
 
 | Line | What it is |
 |---|---|
-| **Status** | `complete`, `PARTIAL` (only some of the request was answered), `FAILED`, `UNSUPPORTED` (the network has nothing for this) or `STOPPED` (the spending limit was reached). |
+| **Status** | `complete`, `PARTIAL` (only part of the request was answered; a **Missing** line says what), `UNVERIFIABLE` (an answer exists but could not be checked) or `UNAVAILABLE` (nothing usable came back). |
+| **Intent** | The kind of question it was answered as. |
+| **Miner** | Who answered. |
 | **Cost** | What the request cost. |
-| **Conversation** | The id that continues this conversation. |
-| **Steps** | What each specialist did: its intent, who answered, how long it took, and anything missing or any reason it failed. |
-| **Receipts** | The payment receipt for each answering step. |
-| **Sources** | What the answer was built from. |
+| **Receipt** | The payment receipt. |
 
-A partial answer is never passed off as complete. If a step is missing, the agent says which one.
+A partial answer is never passed off as complete. `--json` prints the result as one object.
 
 ### Follow-ups
 
-When you continue a topic, the agent passes the conversation id from the last report:
+Each request stands alone: there are no conversations. A follow-up has to say what it is about, so "and in euros?" becomes "BTC price in euros". The agent does this for you.
+
+### An exact intent, or one miner
 
 ```bash
-node scripts/anjoman.mjs ask "and what is that in euros?" --conversation f97fb7f5-…
-```
-
-Anjoman keeps the context, so the question can be short. A new topic starts a new conversation.
-
-### Ask the network directly
-
-`ask` is a multi-miner call: Anjoman's agent splits the request across intents and miners and combines their answers into one. Two more commands skip the agent and go straight to the Telegraph node, paid from the same account:
-
-| Command | What it is | Cost |
-|---|---|---|
-| `auto` | **Auto-routed ask** (`POST /engine/ask`): the node picks the best-ranked live miner for the question, and asks the next ones for fields it missed | A budget of $0.26 is held while it runs; only the miners whose answers are used are billed, about $0.01 each |
-| `miner` | **Miner call** (`POST /engine/ask/{minerId}`): one miner you name, by its id (its registration id) or slug, with no routing and no fallback | That miner's price |
-
-```bash
-node scripts/anjoman.mjs auto "What is Bitcoin trading at?"
-node scripts/anjoman.mjs auto --intent CRYPTO_PRICE_USD --params '{"symbol":"BTC"}'
+node scripts/anjoman.mjs ask "What is Bitcoin trading at?" --intent CRYPTO_PRICE_USD --params '{"symbol":"BTC"}'
 node scripts/anjoman.mjs miner crypto-kraken "BTC price"
 node scripts/anjoman.mjs miner 2865 --endpoint /query --method GET --payload '{"venue":"kraken","pair":"BTC-USD"}'
 ```
 
-The reply is the answer's fields, then **Status**, **Intent**, **Miner**, **Cost** and **Receipt**. `--json` prints it as one object. These need version 0.2.0 or later of the skill.
+With an intent and params, that intent's top live miner answers and the next ranked ones are asked for anything it missed. `miner` is a **miner call**: one miner you name, by its id or slug, with no routing and no fallback, at that miner's price.
 
 ---
 
 ## Spending
 
-The limit is yours to set, and it lives on your account. By default there is **no limit**, and your account balance is the only limit. Most requests cost a few cents.
+The limit is yours to set, and it lives on your account. By default there is **no account limit**; each request still carries the skill's own maximum budget of $0.26. Most requests cost a few cents.
 
 To set one, sign in to [anjoman.ai](https://anjoman.ai), open the chat and use the **spend limit** button beside the message box. Enter the most one message may spend. It is saved on your account, and Anjoman applies it to **every request from your account**: the chat, your API keys, and agents using the skill. A request cannot go above it, whatever the agent sends, and a key cannot change it. Only you can, from a signed-in session. Remove it from the same button.
 
@@ -204,7 +180,7 @@ node scripts/anjoman.mjs ask "…" --max-spend 0.5
 
 A limit is a ceiling, not the price. While a specialist is working, Anjoman holds back up to about $0.26 for it and gives back what the call did not cost. A request that asks several specialists at once needs room for all of them, so pick a limit well above what you expect to spend. A limit under about $0.30 per specialist stops steps early even when the real cost would be cents.
 
-When a request reaches your limit, it stops and the agent asks you before going on. To raise it, use the spend limit button in Anjoman. The agent never sets, raises or removes a limit by itself.
+A request your limit or balance cannot cover is refused with the reason, and nothing is charged; the agent tells you. To raise the limit, use the spend limit button in Anjoman. The agent never sets, raises or removes a limit by itself.
 
 To see your balance, your limit and recent spend:
 
@@ -213,17 +189,6 @@ node scripts/anjoman.mjs balance
 ```
 
 The skill cannot deposit or withdraw. Add funds in Anjoman, from the wallet menu.
-
----
-
-## Long requests
-
-A request that outlasts the connection keeps running on Anjoman's side. The skill follows it by its job id until it ends. You can read or stop one yourself:
-
-```bash
-node scripts/anjoman.mjs job <jobId> --wait
-node scripts/anjoman.mjs cancel <jobId>
-```
 
 ---
 
@@ -253,10 +218,9 @@ The skill uses the open Agent Skills format: a folder with a `SKILL.md`. It need
 
 | | Anjoman skill | Telegraph MCP server |
 |---|---|---|
-| Best for | Letting your agent use Anjoman for ordinary requests, plus auto-routed asks and miner calls | Direct access to specific miners, intents and rankings |
+| Best for | Letting your agent use Anjoman for ordinary requests, plus miner calls | Direct access to specific miners, intents and rankings, and apps that cannot run commands |
 | Setup | One install and one API key | An MCP server configured in each app |
-| Planning and multi-miner requests | Yes, done by Anjoman | Only in API-key mode, and without follow-ups |
-| Follow-ups, your spending limit, receipts | Yes | No |
+| Multi-miner asks, your spending limit, receipts | Yes | Yes |
 
 They can be installed together. The skill is for everyday requests, and the MCP server is for when you want to choose a miner yourself.
 
@@ -270,9 +234,8 @@ They can be installed together. The skill is for everyday requests, and the MCP 
 | `401` and "key was rejected" | The key is wrong, expired or revoked. | Check it or create a new one on the [API keys page](https://anjoman.ai/dashboard/api-keys). |
 | `402` or a balance message | The account cannot pay. | Add funds in Anjoman. |
 | `429` | A key makes up to 30 requests a minute. | Wait a minute and try again. |
-| Status `PARTIAL` | Only some of the request was answered. | Read the Steps for what is missing and ask again for that part. |
-| Status `STOPPED` | The request reached your spending limit. | Say whether to go on, and raise the limit with the spend limit button in Anjoman. |
-| "ended the request without an answer" | The request failed before it produced one. Nothing is charged. | Try again. |
+| Status `PARTIAL` | Only some of the request was answered. | Read the **Missing** line and ask again for that part. |
+| Status `UNVERIFIABLE` or `UNAVAILABLE` | No checked answer came back. | Try again later, or ask in another way. |
 
 ---
 
