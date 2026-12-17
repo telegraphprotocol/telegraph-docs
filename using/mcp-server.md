@@ -185,7 +185,7 @@ On the [Integrations page](https://anjoman.ai/dashboard/integrations), **Add Tel
 
 The first time you ask something, your app may ask you to approve the `telegraph_ask` tool. That's normal: approve it once and it won't ask again.
 
-The configs below use the wallet that `setup` saved. **With an Anjoman API key instead,** skip `setup` and add `TELEGRAPH_API_KEY` to the server's environment in your app's config, as in [API key mode](#api-key-mode) (`"env": { "TELEGRAPH_API_KEY": "anjoman_…" }` in JSON, `env:` in YAML). Ready-made files are in the repository's [examples](https://github.com/telegraphprotocol/telegraph-mcp/tree/main/examples) folder.
+The configs below use the wallet that `setup` saved. **With an Anjoman API key instead,** skip `setup` and add `TELEGRAPH_API_KEY` to the server's environment in your app's config, as in [API key mode](#api-key-mode) (`"env": { "TELEGRAPH_API_KEY": "anjoman_…" }` in JSON, `env:` in Continue's YAML, `envs:` in Goose's). Ready-made files are in the repository's [examples](https://github.com/telegraphprotocol/telegraph-mcp/tree/main/examples) folder.
 
 ### Claude Desktop
 
