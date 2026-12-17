@@ -40,6 +40,8 @@ least 3 different contributors** (`min_submitters` in the
 so no single contributor can dominate a test. Truth sources have the same
 minimum. An intent is scored against its truth sources only once they come from
 at least 3 different contributors.
+Rows the [material check](#the-material-check) holds for review or rejects do
+not count toward either minimum.
 
 Rows are never shown back. The endpoints on this page return counts, states and
 row identities, never row content.
@@ -256,7 +258,7 @@ and again at every epoch rollover.
 
 | State | Meaning |
 |---|---|
-| `quarantine` | Stored, not checked yet, or waiting because of a daily or pool-share limit (`reason_code: rate_limited`). Rows held by a limit are released automatically. |
+| `quarantine` | Stored, not checked yet, or waiting because of a daily or pool-share limit (`reason_code: rate_limited`). Rows held by a limit are released automatically. With the [material check](#the-material-check) on, also a row waiting for its check, or held for review until a person decides. |
 | `admitted` | Passed every check. It joins the pool at the next freeze (below). |
 | `eligible` | In a frozen snapshot of the pool. Only these rows are ever used. |
 | `rejected` | Failed a check. `reason_code` says which. |
@@ -278,10 +280,40 @@ Reason codes on `rejected` and held rows:
 | `invalid_utf8` / `control_chars` | The text is not valid UTF-8, or carries control characters. |
 | `schema_mismatch` | The intent's answer is a number, but `chosen` states none. |
 | `malformed_payload` | The stored row could not be read. |
+| `material_check_pending` / `material_completion_pending` | The [material check](#the-material-check) has no verdict yet, or is filling in something missing. Held, checked again shortly. |
+| `needs_review` | The material check could not make the question complete. Held and out of use until a person decides. |
+| `off_intent` | The question is entirely unrelated to the intent. Rejected. |
+| `review_declined` | A person declined the row after review. Rejected. |
 | `source_unparseable` / `source_no_endpoint` / `source_url_rejected` / `source_auth_unsupported` / `source_too_large` | A truth source failed a check. See [What a truth source must pass](#what-a-truth-source-must-pass). |
 
 Truth sources skip the prompt and answer checks above. A truth source is a
 `duplicate_case` when the same API call is already in the pool for the intent.
+
+### The material check
+
+On a node that has the material check turned on (`MATERIAL_CHECK=true`), every
+question is also read once to see whether it holds what a provider needs to
+answer it and what the judge needs to evaluate the answer: the inputs, nothing
+contradicting itself, nothing the answer is given away by, and a subject that
+matches the intent. The check is a model's judgment and every claim it makes is
+verified by code, so a question can come out four ways:
+
+| Outcome | What happens |
+|---|---|
+| **Complete** | The row passes into the pool as before. |
+| **Completed** | Something was missing that can be looked up for real, such as the coordinates, country code and timezone of a named place. The node looks it up, stores the value with its source and evidence, and passes the completed inputs to the miners' request builder. They are never written into your question text, and a value is never guessed. |
+| **Held for review** | Something is missing or contradictory and cannot be looked up. The row is kept with its reasons (`needs_review`), is not used, and waits for a person to approve it with the missing inputs or decline it. |
+| **Rejected** | The question is entirely unrelated to the intent, such as a restaurant tip uploaded to text classification. It is rejected as `off_intent`. A narrower task, a different angle on the same subject or a borderline fit is not rejected. |
+
+Only a person's decline and an off-intent finding reject a row. Everything else
+that the check cannot complete is held, never deleted. A new version of the
+check re-reads the material; a verdict a person decided is never replaced. Your
+`/mine` status shows the state of each of your rows, and the upload response
+carries a `material_check` count when the check is on.
+
+To get a question through at once, put into it everything a provider needs:
+the inputs the question refers to (the text to classify, the code to review,
+the address and block to check), and a prompt that does not contain the answer.
 
 ## Truth sources (deterministic intents)
 
