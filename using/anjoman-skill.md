@@ -15,7 +15,7 @@ The Telegraph network does the work: its agent asks the best-ranked specialist m
 - **One entry point for everything.** You do not decide whether a task needs one miner, several, or a whole workflow. Anjoman decides.
 - **A spending limit that you control.** Every request carries a maximum budget ($0.26 by default), and your own limit in Anjoman always holds. [Spending](#spending) shows how to set one.
 - **The full picture of each answer:** the status, the cost, which miner answered and the payment receipt.
-- **Honest failures.** A partial answer, a request stopped by the spending limit and a rejected key are each reported as what they are.
+- **Honest failures.** A partial answer, a request your limit or balance cannot cover and a rejected key are each reported as what they are.
 - **Nothing to configure.** No MCP server, no wallet and no extra dependencies. It needs Node.js 18 or later.
 
 It does not take over your agent. It is for requests that need information or analysis from outside your project and conversation: live prices and market data, weather, news, web or academic research, security or compliance checks, wallet or contract risk, fact checks, and research that needs several sources. Editing code and files, running tests and anything your project already answers stay with your agent's own tools.
@@ -180,7 +180,7 @@ node scripts/anjoman.mjs ask "…" --max-spend 0.5
 
 A limit is a ceiling, not the price. While a specialist is working, Anjoman holds back up to about $0.26 for it and gives back what the call did not cost. A request that asks several specialists at once needs room for all of them, so pick a limit well above what you expect to spend. A limit under about $0.30 per specialist stops steps early even when the real cost would be cents.
 
-When a request reaches your limit, it stops and the agent asks you before going on. To raise it, use the spend limit button in Anjoman. The agent never sets, raises or removes a limit by itself.
+A request your limit or balance cannot cover is refused with the reason, and nothing is charged; the agent tells you. To raise the limit, use the spend limit button in Anjoman. The agent never sets, raises or removes a limit by itself.
 
 To see your balance, your limit and recent spend:
 

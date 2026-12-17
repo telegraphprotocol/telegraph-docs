@@ -185,7 +185,11 @@ On the [Integrations page](https://anjoman.ai/dashboard/integrations), **Add Tel
 
 The first time you ask something, your app may ask you to approve the `telegraph_ask` tool. That's normal: approve it once and it won't ask again.
 
-The configs below use the wallet that `setup` saved. **With an Anjoman API key instead,** skip `setup` and add `TELEGRAPH_API_KEY` to the server's environment in your app's config, as in [API key mode](#api-key-mode) (`"env": { "TELEGRAPH_API_KEY": "anjoman_…" }` in JSON, `env:` in Continue's YAML, `envs:` in Goose's). Ready-made files are in the repository's [examples](https://github.com/telegraphprotocol/telegraph-mcp/tree/main/examples) folder.
+The configs below use the wallet that `setup` saved. **With an Anjoman API key instead,** skip `setup` and add `TELEGRAPH_API_KEY` to the server's environment in your app's config, as in [API key mode](#api-key-mode) (`"env": { "TELEGRAPH_API_KEY": "anjoman_…" }` in JSON, `env:` in Continue's YAML, `envs:` in Goose's).
+
+Every config says `@latest`, so your agent always starts the newest release, even if an older copy is on your computer. That asks npm for the version each time it starts. To stay on one release instead (and start without asking npm), write the version in its place, for example `@telegraphprotocol/telegraph-protocol-mcp@2.4.1`, and change it yourself when you update.
+
+Ready-made files are in the repository's [examples](https://github.com/telegraphprotocol/telegraph-mcp/tree/main/examples) folder.
 
 ### Claude Desktop
 
@@ -224,11 +228,14 @@ This adds `telegraph` to VS Code's MCP servers. Ask in the Chat view in Agent mo
 claude mcp add --scope user telegraph -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest
 ```
 
-With an Anjoman API key, put it in the same command:
+With an Anjoman API key, read it in first so it is not shown and not saved in your shell history (paste the key, then press Enter), then add the server with it:
 
 ```bash
-claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY=anjoman_your_key_here -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest
+read -rs TELEGRAPH_API_KEY
+claude mcp add --scope user telegraph -e TELEGRAPH_API_KEY="$TELEGRAPH_API_KEY" -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest
 ```
+
+Claude Code saves the key in its own settings file, like any other app here.
 
 Check it with `claude mcp list`.
 
