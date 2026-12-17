@@ -281,7 +281,7 @@ Reason codes on `rejected` and held rows:
 | `schema_mismatch` | The intent's answer is a number, but `chosen` states none. |
 | `malformed_payload` | The stored row could not be read. |
 | `material_check_pending` / `material_completion_pending` | The [material check](#the-material-check) has no verdict yet, or is filling in something missing. Held, checked again shortly. |
-| `needs_review` | The material check could not make the question complete. Held and out of use until a person decides. |
+| `needs_review` | The material check could not make the question complete: something the task needs is missing or could not be confirmed, it contradicts itself, it gives the answer away, or it asks for a different kind of answer than the intent defines. Held, not used, until a person decides. |
 | `off_intent` | The question is entirely unrelated to the intent. Rejected. |
 | `review_declined` | A person declined the row after review. Rejected. |
 | `source_unparseable` / `source_no_endpoint` / `source_url_rejected` / `source_auth_unsupported` / `source_too_large` | A truth source failed a check. See [What a truth source must pass](#what-a-truth-source-must-pass). |
@@ -293,20 +293,30 @@ Truth sources skip the prompt and answer checks above. A truth source is a
 
 On a node, every question is also read once to see whether it holds what a provider needs to
 answer it and what the judge needs to evaluate the answer: the inputs, nothing
-contradicting itself, nothing the answer is given away by, and a subject that
-matches the intent. The check is a model's judgment and every claim it makes is
+contradicting itself, nothing the answer is given away by, a subject that
+matches the intent, and the kind of answer the intent is defined to give (a
+question about where a flight is does not belong under an intent about which
+seats are bookable, even though both are about flights). The check is a model's judgment and every claim it makes is
 verified by code, so a question can come out four ways:
 
 | Outcome | What happens |
 |---|---|
 | **Complete** | The row passes into the pool as before. |
 | **Completed** | Something was missing that can be looked up for real, such as the coordinates, country code and timezone of a named place. The node looks it up, stores the value with its source and evidence, and passes the completed inputs to the miners' request builder. They are never written into your question text, and a value is never guessed. |
-| **Held for review** | Something is missing or contradictory and cannot be looked up. The row is kept with its reasons (`needs_review`), is not used, and waits for a person to approve it with the missing inputs or decline it. |
+| **Held for review** | Something the question needs is missing, or the check could not confirm it is there, and it cannot be looked up; or the question contradicts itself, gives the answer away, or asks for a different kind of answer than the intent defines. The row is kept with its reasons (`needs_review`), is not used, and waits for a person to approve it with the missing inputs or decline it. |
 | **Rejected** | The question is entirely unrelated to the intent, such as a restaurant tip uploaded to text classification. It is rejected as `off_intent`. A narrower task, a different angle on the same subject or a borderline fit is not rejected. |
 
 Only a person's decline and an off-intent finding reject a row. Everything else
 that the check cannot complete is held, never deleted. A new version of the
-check re-reads the material; a verdict a person decided is never replaced. Your
+check re-reads the material; a verdict a person decided is never replaced.
+
+What the check decides applies at the freeze (see
+[When your rows take effect](#when-your-rows-take-effect)), never in the middle of
+an epoch. A row it holds stays out of the next snapshot; the snapshot already in
+use is not changed, so a decision takes effect from the next epoch. The inputs the
+check completed for a row are frozen into the snapshot with it. If the node cannot
+read its verdicts at the freeze, it keeps the previous snapshot for that intent
+and tries again at the next one. Your
 `/mine` status shows the state of each of your rows, and the upload response
 carries a `material_check` count.
 
@@ -532,6 +542,7 @@ curl -s "https://devnode.telegraphprotocol.com/api/evalpool/status?intent_id=COD
 | `snapshot` | The most recently frozen snapshot, with the epoch it is active from (`activation_epoch`). It may not be in use yet. `null` until the first freeze. |
 | `active_snapshot` | The snapshot the current epoch uses. `null` when none is active yet. |
 | `current_epoch` | The node's current epoch. |
+| `pending_check` | Rows waiting for the material check: `count`, and `oldest_seconds`, how long the oldest has waited. Left out when none wait. A growing age means the check is stuck, not that your rows were refused. |
 | `truth_sources` | For a deterministic or hybrid intent: how many truth sources the active snapshot holds, from how many contributors, and what is still missing before the intent can be scored (`missing`). |
 
 `intent_id` is required here.
