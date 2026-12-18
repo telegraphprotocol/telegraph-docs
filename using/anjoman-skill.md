@@ -163,6 +163,21 @@ node scripts/anjoman.mjs miner 2865 --endpoint /query --method GET --payload '{"
 
 With an intent and params, that intent's top live miner answers and the next ranked ones are asked for anything it missed. `miner` is a **miner call**: one miner you name, by its id or slug, with no routing and no fallback, at that miner's price.
 
+### Develop a request first (optional)
+
+`ask` sends your request as it is, and normally that is all you need. The Anjoman app also has a step before it: it develops what you typed into a complete request, shows it with a cost estimate, and sends it only when you approve. The skill offers that step as a separate, optional command:
+
+```bash
+node scripts/anjoman.mjs develop "Is now a good time to buy a used car in Lahore?"
+```
+
+`develop` is free: it sends nothing to the network and charges nothing. It prints one of two things:
+
+- **A developed request**, with its complexity (`easy`, `medium` or `hard`) and an estimated cost range. If you approve it, send it unchanged with `ask "<the request>"`. To change it, run `develop` again with your change as the objective and the request in `--previous "<request>"`.
+- **One question** it cannot do without. Answer it by running `develop` again with the objective, a blank line and `Answer to "<the question>": <your answer>`.
+
+`--context "<text>"` gives it earlier facts for a follow-up. `ask` never calls `develop` by itself; your agent uses it only when you ask for a request to be developed and reviewed first. It is limited to 20 calls a minute per key.
+
 ---
 
 ## Spending
