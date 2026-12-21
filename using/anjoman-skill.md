@@ -124,7 +124,7 @@ The agent runs it like this:
 node scripts/anjoman.mjs ask "What is Bitcoin trading at right now?"
 ```
 
-A request answers in one reply, usually within a minute.
+A request answers in one reply, usually within a minute. A request that runs longer ends in a gateway timeout (504) and may still be billed, so the agent keeps each request to one fact or check, sends the parts of a bigger objective as separate requests and combines them itself. If a request fails or comes back partial, it retries once, smaller, then finishes with its other tools and says what was missing.
 
 ### The report
 
