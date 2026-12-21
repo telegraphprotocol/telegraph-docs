@@ -181,7 +181,7 @@ This is the default way to use the server. Create an [API key](api-keys.md), dep
 
 No `setup` is needed. With a key set, the wallet is not used, and:
 
-- **`telegraph_ask`** asks the node exactly as wallet mode does: a question alone goes to the node's agent, which asks the best-ranked live miners it needs; an intent with params goes to that intent's top live miner, and the next ones are asked for what it missed. Each ask carries its own maximum budget (`TELEGRAPH_MAX_BUDGET_USDC`, $0.26 by default), and only the miners whose answers are used are billed. A question can take up to a minute.
+- **`telegraph_ask`** asks the node exactly as wallet mode does: a question alone goes to the node's agent, which asks the best-ranked live miners it needs; an intent with params goes to that intent's top live miner, and the next ones are asked for what it missed. Each ask carries its own maximum budget (`TELEGRAPH_MAX_BUDGET_USDC`, $0.26 by default), and only the miners whose answers are used are billed. An ask that runs longer than a minute ends in a gateway timeout (504) and may still be billed, so the tool tells the agent to ask one fact or check at a time, send the parts of a bigger objective as separate asks and combine them itself. If an ask fails or comes back partial, the agent retries once, smaller, then finishes with its other tools and says what was missing.
 - **`telegraph_ask_miner`** is a miner call: one miner you choose, with a question or one of its endpoints, at that miner's price.
 - **Both are paid from your account's escrow balance.**
 - **`telegraph_account`** shows the account's escrow balance and what its last jobs cost. Top up on the website: the server cannot deposit.
