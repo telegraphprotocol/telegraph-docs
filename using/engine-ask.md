@@ -12,7 +12,9 @@ There are three ways to ask:
 - **Auto-routed, canonical.** You name the [intent](intents.md) and send typed `params`. The node validates them before anything is charged.
 - **Direct.** You already know which miner you want, so you skip routing and call it by ID, with either the miner's native request or the same canonical `intent` + `params`.
 
-All of them are paid per call. The simplest way is an [API key](api-keys.md): your Anjoman account pays, with no wallet on your side, and the same requests go to `https://backend.telegraphprotocol.com/engine/ask`. This page describes the node itself, which you pay directly via x402 or from your [escrow](escrow-inference.md). All of them request **fresh, on-demand intelligence**, not a cached result.
+All of them are paid per call. The simplest way is an [API key](api-keys.md): your Anjoman account pays, with no wallet on your side, and the same requests go to `https://backend.telegraphprotocol.com/engine/ask`. This page describes the node itself, which you pay directly via x402 or from your [escrow](escrow-inference.md).
+
+All three ways request **fresh, on-demand intelligence**, not a cached result.
 
 > The Engine is not the Daemon. The Engine answers your questions on demand. The Daemon is a separate background service that generates its own questions on a schedule and stores them for the dashboard; see [Read the Daemon Feed](daemon-signals.md). If you want a live answer to your own question, use the Engine.
 

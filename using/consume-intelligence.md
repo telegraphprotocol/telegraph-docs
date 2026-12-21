@@ -15,10 +15,11 @@ contract.
 
 ## The quickest way: an API key
 
-You need no wallet, no gas and no test tokens. Sign in at
-[anjoman.ai](https://anjoman.ai), deposit from the website, and create a key on the
-[API keys page](https://anjoman.ai/dashboard/api-keys). Your Anjoman account pays
-for each request. Then ask:
+You need no wallet of your own and no gas. Sign in at
+[anjoman.ai](https://anjoman.ai), claim test USDC from the
+[faucet](https://anjoman.ai/dashboard/faucet), deposit it from the website, and
+create a key on the [API keys page](https://anjoman.ai/dashboard/api-keys). Your
+Anjoman account pays for each request. Then ask:
 
 ```bash
 curl https://backend.telegraphprotocol.com/engine/ask \
