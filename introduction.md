@@ -55,6 +55,8 @@ You can subscribe to this feed over WebSocket instead of polling for it: authent
 | See the product powered by Telegraph | **[Open Anjoman](https://anjoman.ai)** |
 | Compare competing intelligence by task | [Explore rankings](https://anjoman.ai/dashboard/explore) |
 | **Make my first request, step by step** | **[Start Here](using/consume-intelligence.md)** |
+| Call Telegraph without a wallet | [Use an API Key](using/api-keys.md) |
+| Give my AI agent Telegraph | [AI Agents (MCP)](using/mcp-server.md) or the [Anjoman skill](using/anjoman-skill.md) |
 | Pick between HTTP, WebSocket, on-chain and AI-agent access | [Choose a Delivery Path](using/inference-paths.md) |
 | Understand the full protocol mechanics | [How It Works](protocol/how-it-works.md) |
 | Learn how payments are split | [Tokenomics](protocol/tokenomics.md) |

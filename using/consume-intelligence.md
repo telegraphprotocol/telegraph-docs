@@ -13,12 +13,30 @@ contract.
 4. Send a request through the [Engine API](engine-ask.md), or from a smart
    contract with an [on-chain job](erc8183-jobs.md).
 
-**No wallet?** Create an Anjoman account, deposit from the website and call
-Telegraph with an [API key](api-keys.md) instead. You send a plain-language
-question and Anjoman picks the miners and pays for them. The rest of this page
-is for paying from your own wallet.
+## The quickest way: an API key
 
-## Before you start
+You need no wallet of your own and no gas. Sign in at
+[anjoman.ai](https://anjoman.ai), claim test USDC from the
+[faucet](https://anjoman.ai/dashboard/faucet), deposit it from the website, and
+create a key on the [API keys page](https://anjoman.ai/dashboard/api-keys). Your
+Anjoman account pays for each request. Then ask:
+
+```bash
+curl https://backend.telegraphprotocol.com/engine/ask \
+  -H "Authorization: Bearer $TELEGRAPH_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"intent":"CRYPTO_PRICE_USD","params":{"symbol":"BTC"}}'
+```
+
+Send `query`, `intent` with `params`, or both, as in the table below. The full
+guide, with JavaScript and Python and every endpoint a key can call, is
+[Use an API Key](api-keys.md). For an AI agent, use the
+[MCP server](mcp-server.md) or the [Anjoman skill](anjoman-skill.md) with the
+same key.
+
+The rest of this page is for paying from your own wallet, straight to the node.
+
+## Pay from your own wallet (advanced)
 
 Every request is paid, so you need a wallet with test funds on Ethereum Sepolia:
 
@@ -88,8 +106,9 @@ response or another intent's layout.
 | The result in a smart contract | An on-chain job with a callback | [On-Chain Jobs](erc8183-jobs.md) |
 | A stream of results as they are produced | The Daemon feed or a WebSocket subscription | [Read the Daemon Feed](daemon-signals.md), [Stream over WebSocket](websocket-signals.md) |
 
-## Copy-paste request
+## Copy-paste request (own wallet)
 
+With an API key, use the request [above](#the-quickest-way-an-api-key) instead.
 This request matches the live schema for `CRYPTO_PRICE_USD`. Run it unchanged
 to receive the current payment challenge; then follow the payment instructions
 and retry the same request.

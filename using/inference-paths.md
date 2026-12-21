@@ -14,10 +14,11 @@ Start here, then follow the link for the one you want.
 
 | You are... | Use | Page |
 |---|---|---|
+| Anyone who wants to start without a wallet | **An Anjoman API key** on the same requests | [Use an API Key](api-keys.md) |
 | A script or agent that wants an answer now | **HTTP request** (auto-routed) | [Make a Request](engine-ask.md) |
 | Calling often enough that per-request settlement hurts | **Escrow** on the same HTTP endpoints | [Pay from Escrow](escrow-inference.md) |
 | Sure which miner you want | **Direct HTTP request** | [Make a Request](engine-ask.md#direct-ask) |
-| An LLM agent with an MCP client | **MCP server** | [AI Agents (MCP)](mcp-server.md) |
+| An LLM agent with an MCP client | **MCP server** with an API key | [AI Agents (MCP)](mcp-server.md) |
 | Wanting a continuous feed, not one answer | **WebSocket subscribe** | [Stream over WebSocket](websocket-signals.md) |
 | A smart contract targeting a capability | **ERC-8183 job** | [On-Chain Jobs](erc8183-jobs.md) |
 | A smart contract that prefers one known miner | **ERC-8183 job** with `createJobForMiner` | [On-Chain Jobs](erc8183-jobs.md) |
@@ -28,7 +29,7 @@ Start here, then follow the link for the one you want.
 | | HTTP `ask` | HTTP `ask/{id}` | WebSocket `ask` | WebSocket `subscribe` | ERC-8183 job |
 |---|---|---|---|---|---|
 | **Who picks the miner** | Engine's LLM router | You | Engine's LLM router | n/a, pushed to you | Protocol, by intent (or you, with `createJobForMiner`) |
-| **You need** | USDC + x402 client, *or* funded escrow | USDC + x402 client, *or* funded escrow | Wallet + ≥ $1 escrow | Wallet + ≥ $1 escrow | USDC in your wallet, with the Diamond approved |
+| **You need** | An [API key](api-keys.md), *or* USDC + x402 client, *or* funded escrow | An [API key](api-keys.md), *or* USDC + x402 client, *or* funded escrow | Wallet + ≥ $1 escrow | Wallet + ≥ $1 escrow | USDC in your wallet, with the Diamond approved |
 | **How you pay** | Per call, x402, or from [escrow](escrow-inference.md); a budget for a multi-miner ask (escrow only) | Per call, x402, or from [escrow](escrow-inference.md) | The miner's price per call, from escrow; a budget for a multi-miner ask | Per delivered signal, from escrow | `jobBasePrice` from your wallet |
 | **Answer arrives** | In the response, in the Intent's shape | In the response (raw, or shaped for the canonical form) | As stream events | Pushed, on the Daemon's cycle | Callback + on-chain state |
 | **Synchronous** | Yes | Yes | Yes | No | No |
