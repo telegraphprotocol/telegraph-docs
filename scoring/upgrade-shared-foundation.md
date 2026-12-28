@@ -27,7 +27,7 @@ Build the current kit's `cmd/adapterexec`. Run your exported delta with the exac
 | `FOUNDATION_MODEL_PATH` | path to `foundation.json` |
 | `FOUNDATION_MODEL_HASH` | SHA-256 of those manifest bytes: `ec915083f2861de46875bfafee1a9c93070d81d71a91cb22689a4adb4705b726` |
 | `FOUNDATION_MODEL_VERSION` | `minicheck-deberta-v3-large` |
-| `FOUNDATION_ENGINE_WASM_PATH` / `FOUNDATION_ENGINE_WASM_HASH` | the engine file and its SHA-256 (`7927d9c8…`, unchanged) |
+| `FOUNDATION_ENGINE_WASM_PATH` / `FOUNDATION_ENGINE_WASM_HASH` | the engine file and its SHA-256 (`95436331…`, unchanged) |
 | `FOUNDATION_LANES` | scoring lanes; one foundation environment holds about 4, and more can crash the engine |
 | `TOKENIZER_JSON` / `TOKENIZER_SHA256` | leave unset: the node follows the manifest |
 

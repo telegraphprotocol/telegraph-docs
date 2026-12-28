@@ -81,7 +81,7 @@ The foundation identity is SHA-256 of `foundation.json`: `ec915083f2861de46875bf
 | `foundation.onnx` | `d59b85650bd3a31f4b29e6c23693336bd5a30674dc6431ea86905b9274b4f46f` |
 | `foundation.onnx.data` | `fe6cc0ab8bd5edf2c83537f8578131bddb83376af55c04e84c50ca82c6ad761f` |
 | `head.safetensors` | `23ce7d5588acea643b4bb7f2f2aae0dd5821b1f219ceb4807793d931728c9aff` |
-| `foundation_engine.wasm` | `7927d9c857e575ac21b3f2a7b6d5b2fa0d1af8f2c8dd68ef75078ff56ef9a5e8` |
+| `foundation_engine.wasm` | `95436331aebd81ba5db9c21aa77fdf338cafbe270d574dd1299ab98a82f369bf` |
 | `tokenizer.json` | `8bfb874b90f3b3ea9481289bf351eef77462f0935f526ea107f53789708cc5d4` |
 | `model.safetensors` (training base) | `49bca68b9a2988f5ded2fe43407460d1c0e97b42b902ead7d2b699841b84b891` |
 | `config.json` (training base) | `5116f3a0490b00a695ef87f14eb7c33a38ae8970115e5fcdab226c29ebf0512d` |
