@@ -46,7 +46,7 @@ The amount a miner earns per request depends on their declared floor price and t
 **Requirements:**
 - A small bond in test USDC: $1 for the first intent, $0.10 for each further intent up to 9, then $0.07 each, across all your registrations. It is returned when you deregister.
 - A hosted YAML configuration describing your capabilities.
-- An operational API endpoint compatible with the declared Intents — you can wrap existing third-party APIs or SaaS capabilities (where provider terms permit commercial use) without operating dedicated servers.
+- An operational API endpoint compatible with the declared Intents — you can wrap existing third-party APIs or SaaS capabilities without operating dedicated servers.
 - A fee address (EVM wallet) to receive USDC payouts.
 
 **AI assistance & scaling:** An AI agent can draft `miner.yaml` from existing API docs and target intent schemas (`GET /engine/v1/intents/{intent}`), check underserved intents (`miner_count: 0`), and run local validation checks (keep API keys and private keys out of chats). Because one wallet shares a single bond across all its intents, you can scale into a portfolio of miners across multiple services and intents.
