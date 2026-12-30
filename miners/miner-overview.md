@@ -82,16 +82,16 @@ The actual price an agent pays may be higher based on how much demand exists for
 A miner charging $0.01 floor handling an Intent with 5,000 daily requests charges $0.015 per call. At 500 requests per day attributable to that miner, agents pay ~$7.50 a day and the miner's 40% is ~$3.00 in USDC.
 
 > [!NOTE]
-> **Gross revenue vs. net profit.** The formula above is gross USDC revenue paid by the protocol. Net profit equals your 40% USDC share minus upstream API usage costs, transaction gas, and any hosting you maintain. Use `limitations` (`property: rate`) in your `miner.yaml` to cap upstream calls within your API quota or budget. Earnings depend on actual paid demand and ranking eligibility—they are not guaranteed.
+> **Gross revenue vs. net profit (and testnet vs. production).** The formula above is gross USDC revenue at the default configurable 40% miner share (read live via `protocolParams()`). Refundable bonds are upfront capital returned on deregistration, not an operating expense. Net profit equals your USDC share minus actual operating expenses: upstream API calls—including **both paid consumer requests and non-billed protocol calls** (initial validation of up to 5 questions per intent, ~hourly liveness spot checks, and periodic epoch scoring)—plus transaction gas and any hosting you maintain. Use `limitations` (`property: rate`) in your `miner.yaml` to cap upstream calls within your API quota or budget. Earnings depend on actual paid demand and ranking eligibility—they are not guaranteed. Note that `devnode.telegraphprotocol.com` and test USDC bonds are for testnet onboarding and testing; real USDC earnings apply on production/mainnet deployments.
 
 ## Discovering Underserved Demand and Scaling a Portfolio
 
-Before registering, inspect the live catalog to find underserved intents, check competition, and verify whether unit economics are profitable:
+Before registering, inspect the live catalog to find supply gaps, check competition, and verify whether unit economics are profitable:
 
 ```bash
 NODE=https://devnode.telegraphprotocol.com
 
-# 1. Find canonical intents with zero or few miners
+# 1. Find canonical intents with zero or few miners (supply coverage)
 curl -s "$NODE/engine/v1/intents" | jq '[.intents[] | select(.canonical == true) | {intent_name, miner_count, description}] | sort_by(.miner_count)'
 
 # 2. Check current leaderboard scores for a target intent
@@ -99,11 +99,14 @@ curl -s "$NODE/leaderboard/miners" | jq '.intents.FX_NOW_EUR'
 
 # 3. Check existing miners' floor prices (min_price_usdc)
 curl -s "$NODE/api/miners" | jq '[.miners[] | {slug, min_price_usdc, intents}]'
+
+# 4. Check actual paid demand (distinct from supply counts)
+curl -s "$NODE/api/stats/paid-demand"
 ```
 
-- **Underserved intents:** Canonical intents with `miner_count: 0` have no active competition yet. Check the intent's schema (`GET /engine/v1/intents/{intent}`) to confirm your API can satisfy its required inputs and output fields.
-- **Commercial viability check:** Compare your expected payout (`min_price_usdc × demand_multiplier × 0.40`, with the minimum floor at $0.01) against your upstream per-call API cost and confirm your upstream provider's terms permit commercial redistribution.
-- **Scaling across intents:** One wallet shares a single refundable bond across all its miner registrations ($1 for the first intent, $0.10 each up to 9, $0.07 each after). Adding more compatible intents or services scales incrementally rather than requiring a full new bond each time.
+- **Supply gap vs. verified paid demand:** Canonical intents with `miner_count: 0` identify an **underserved supply gap**, not proof of existing paid demand or profitability. `GET /engine/v1/intents` reports supply coverage only; check actual paid demand via `GET /api/stats/paid-demand`, inspect live signals and rankings on [Anjoman](https://anjoman.ai/dashboard/explore), verify the intent's schema (`GET /engine/v1/intents/{intent}`), and track your own settled entitlements via `GET /v1/entitlements/miner/$REGISTRATION_ID`.
+- **Commercial viability check:** Compare your expected payout (`min_price_usdc × demand_multiplier × 0.40`, with the minimum floor at $0.01) against your upstream per-call API cost—including non-billed validation, spot-check, and epoch-scoring calls—and confirm your upstream provider's terms permit commercial redistribution.
+- **Scaling across intents:** One wallet shares a single refundable bond (upfront capital, returned on deregistration) across all its miner registrations ($1 for the first intent, $0.10 each up to 9, $0.07 each after; test USDC on testnet). Adding more compatible intents or services scales incrementally rather than requiring a full new bond each time.
 
 ## How Routing Works
 

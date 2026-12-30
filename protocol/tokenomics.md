@@ -41,11 +41,11 @@ The owner sets the split; read it with `protocolParams()`. A share with no owner
 
 ## How Evaluators Earn: Adapter and Material Entitlements
 
-Evaluators share **40% of paid USDC demand** per intent (split **15% of total revenue** to the canonical evaluator adapter's `feeAddress` and **25% of total revenue** to the evaluation material contributors whose cases were used in the finalized ranking rounds that governed that paid demand, weighted by unique cases used per contributor per round).
+Evaluators share a default configurable **40% of paid USDC demand** per intent—split by default into **15% of total revenue** to the canonical evaluator adapter's `feeAddress` and **25% of total revenue** to the evaluation material contributors whose cases were used in the finalized ranking rounds that governed that paid demand, weighted by unique cases used per contributor per round. Read the live on-chain splits from the Diamond via `protocolParams()` and `adapterBps()` (default `3750` = 37.5% of evaluators' 40%, i.e. 15% of total revenue).
 
 **Eligibility conditions:**
-- Payouts come only from genuine paid demand on the intent (not protocol emissions or Daemon internal asks).
-- The intent (or its parent family) must have an active canonical evaluator adapter; if no canonical adapter covers the intent, its evaluator share goes to the Treasury.
+- Payouts come only from genuine paid demand on the intent (not protocol emissions or Daemon internal asks), and testnet participation (`devnode.telegraphprotocol.com` / Sepolia test USDC) does not generate real USDC income; real USDC earnings apply on production/mainnet deployments.
+- The intent (or its parent family) must have an active canonical evaluator adapter; if no canonical adapter covers the intent, its evaluator share goes to the Treasury. Because **deterministic intents take no evaluator adapter**, deterministic truth sources do not currently qualify for the 25% evaluation material allocation.
 - Evaluation material requires at least 3 distinct contributors (`min_submitters`) in the intent's pool and admitted/eligible rows consumed in finalized ranking rounds.
 
 Both adapter authors and evaluation material contributors read and claim accumulated USDC from the evaluator entitlement tree:
@@ -58,13 +58,13 @@ cast send $DIAMOND "claimEvaluatorEntitlement(address,uint256,bytes32[])" \
   $ADDRESS $LIFETIME "[$PROOF_1,$PROOF_2,...]" --rpc-url $RPC --private-key $KEY
 ```
 
-## Revenue vs. Net Profit
+## Revenue, Upfront Capital vs. Operating Expenses
 
-All shares above (40% miners, 15% canonical adapter, 25% evaluation material) represent **gross USDC revenue** from paid marketplace demand, not guaranteed income or net profit:
+The default configurable shares above (40% miners, 15% canonical adapter, 25% evaluation material) represent **gross USDC revenue** from paid marketplace demand, not guaranteed income or net profit. Distinguish **refundable bonds** (upfront capital returned on deregistration) from **operating expenses**:
 
-- **Miners** must account for upstream API usage costs (if wrapping a third-party API), transaction gas, and any hosting they maintain, plus the refundable test USDC bond ($1 first intent, $0.10 up to 9, $0.07 each after).
-- **Evaluator adapter authors** must account for training compute, temporary HTTPS hosting during `pending` validation (no permanent server is needed once canonical), gas, and the refundable $0.10 test USDC bond.
-- **Evaluation material contributors** pay no bond and no gas to upload, paying gas only when claiming earned USDC.
+- **Miners:** Upfront capital is the refundable bond ($1 first intent, $0.10 up to 9, $0.07 each after; test USDC on testnet). Operating expenses include upstream API usage costs—covering **both paid consumer requests and non-billed protocol calls** (initial registration validation, ~hourly spot checks, and epoch scoring)—plus transaction gas and any hosting you maintain.
+- **Evaluator adapter authors:** Upfront capital is the refundable $0.10 bond (test USDC on testnet). Operating expenses include training compute, temporary HTTPS hosting during `pending` validation (no permanent server is needed once canonical), and transaction gas.
+- **Evaluation material contributors:** Zero upfront bond and zero upload gas; gas applies only when claiming earned USDC.
 
 ## Signal Pricing: Floor + Demand Multiplier
 
