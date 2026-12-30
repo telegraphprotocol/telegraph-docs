@@ -73,7 +73,7 @@ semantics:
 
 ## Using an AI Agent to Write Your `miner.yaml`
 
-If you already have access to a third-party API (whose terms allow commercial use) or your own endpoint, you do not have to write `miner.yaml` by hand. Give your AI agent:
+If you already have access to a third-party API or your own endpoint, you do not have to write `miner.yaml` by hand. Give your AI agent:
 
 1. **The API's endpoint documentation** (URL, HTTP method, auth style, parameters, and a sample JSON response—without your actual API key).
 2. **The target intent schema** from `GET https://devnode.telegraphprotocol.com/engine/v1/intents/{INTENT}` (which lists `request.params` and `response.fields`).

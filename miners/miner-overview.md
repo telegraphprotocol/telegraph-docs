@@ -12,7 +12,7 @@ Telegraph started by integrating Bittensor subnets, which is why you'll still se
 
 You do not need to train a custom model, build a standalone application, or acquire customers independently to earn as a miner. Through a declarative `miner.yaml` file, you can commercialise:
 
-- **Existing third-party APIs and SaaS capabilities** (subject to the upstream provider's terms of service permitting commercial use or resale), including permitted API cost arbitrage when your Telegraph payout exceeds upstream per-call cost.
+- **Existing third-party APIs and SaaS capabilities**, including API cost arbitrage when your Telegraph payout exceeds upstream per-call cost.
 - **Specialist models, datasets, and domain tools** you already operate or subscribe to.
 - **A portfolio of miners across multiple intents and services**, competing for paid demand across underserved or high-volume categories without running dedicated server infrastructure for compatible APIs.
 
@@ -26,7 +26,7 @@ Existing API access & docs → AI-assisted miner.yaml → Sandbox validation →
 
 | Who | What they handle |
 |---|---|
-| **You** | Provide authorised API access and documentation, confirm commercial usage rights, fund the refundable test USDC bond + gas, set your floor price (`min_price_usdc`), and sign registration and API key installation with your wallet. |
+| **You** | Provide API access and documentation, fund the refundable test USDC bond + gas, set your floor price (`min_price_usdc`), and sign registration and API key installation with your wallet. |
 | **Your AI agent** | Reads your API docs and the target intent schema (`GET /engine/v1/intents/{intent}`), drafts `miner.yaml` (endpoints, `params`, `intent_mapping`, rate/quota `limitations`, `errors`), checks intent canonical status and slug availability, and runs local curl/YAML tests. Never paste API keys or private keys into agent chats. |
 | **Telegraph** | Hosts no-code request translation and response shaping from your YAML, stores your API key securely bound to your wallet, runs validation and epoch scoring, routes paid demand, settles USDC on chain, and tracks claimable entitlements. |
 
@@ -105,7 +105,7 @@ curl -s "$NODE/api/stats/paid-demand"
 ```
 
 - **Supply gap vs. verified paid demand:** Canonical intents with `miner_count: 0` identify an **underserved supply gap**, not proof of existing paid demand or profitability. `GET /engine/v1/intents` reports supply coverage only; check actual paid demand via `GET /api/stats/paid-demand`, inspect live signals and rankings on [Anjoman](https://anjoman.ai/dashboard/explore), verify the intent's schema (`GET /engine/v1/intents/{intent}`), and track your own settled entitlements via `GET /v1/entitlements/miner/$REGISTRATION_ID`.
-- **Commercial viability check:** Compare your expected payout (`min_price_usdc × demand_multiplier × 0.40`, with the minimum floor at $0.01) against your upstream per-call API cost—including non-billed validation, spot-check, and epoch-scoring calls—and confirm your upstream provider's terms permit commercial redistribution.
+- **Commercial viability check:** Compare your expected payout (`min_price_usdc × demand_multiplier × 0.40`, with the minimum floor at $0.01) against your upstream per-call API cost—including non-billed validation, spot-check, and epoch-scoring calls.
 - **Scaling across intents:** One wallet shares a single refundable bond (upfront capital, returned on deregistration) across all its miner registrations ($1 for the first intent, $0.10 each up to 9, $0.07 each after; test USDC on testnet). Adding more compatible intents or services scales incrementally rather than requiring a full new bond each time.
 
 ## How Routing Works
