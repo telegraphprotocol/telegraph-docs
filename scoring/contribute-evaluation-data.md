@@ -14,6 +14,34 @@ signed it.
 You don't need to run a node or register anything on-chain. You sign a file of
 rows and post it to a node.
 
+## Monetise Domain Knowledge — No Coding, Servers, or Bond Required
+
+If you have academic knowledge, professional experience, or specialist domain expertise—as a student, researcher, engineer, analyst, clinician, lawyer, or subject-matter specialist—you can monetise that expertise by contributing high-quality evaluation material:
+
+- **What you can monetise:** Verified questions with expert reference answers (`truth`) and better/worse example answers (`chosen`, `rejected`) for judgment and hybrid intents, or public no-key API truth sources for deterministic intents.
+- **Zero infrastructure & zero upfront fees:** No programming skills, no proprietary models, no servers, no on-chain registration, no bond, and no gas are required to upload. You only need an EVM wallet address to sign the upload (and gas only later if you claim accumulated USDC).
+- **Recurring income potential (25% of paid demand):** Evaluators receive 40% of paid USDC demand per intent: **25% of total paid demand** is allocated to evaluation material contributors whose cases were used in the finalized ranking rounds governing that demand (weighted by unique cases used per contributor per round), and 15% goes to the canonical evaluator adapter.
+  - **Eligibility conditions:** Earnings require genuine paid demand on the intent, at least **3 distinct contributors** (`min_submitters`) in the pool, admitted/eligible rows selected in finalized ranking rounds, and an active **canonical evaluator adapter** on that intent or its family (intents without a canonical adapter send the evaluator share to the Treasury). Income is demand-driven and not guaranteed.
+- **Build a portfolio across domains:** You can contribute across as many relevant intents as your expertise covers (subject to per-intent daily limits of 5,000 rows/day and a 50% pool-share cap once a pool exceeds 200 rows).
+
+### Shortest path with an AI agent
+
+```text
+Discover relevant intents → Check pool status → Draft & verify JSONL rows → Sign & upload → Monitor row status → Claim USDC
+```
+
+1. **Discover intents & gaps:** Ask your AI agent to list canonical judgment/hybrid intents (`GET /engine/v1/intents`) matching your field, check which ones have a canonical adapter (`GET /api/wasm?resolve=<INTENT>`), and inspect pool size and contributor counts (`GET /api/evalpool/status?intent_id=<INTENT>`).
+2. **Prepare & validate rows with AI assistance:** Use your AI agent to format your domain questions and expert reference answers into valid JSONL, verify field lengths (especially putting critical facts in the first 400 characters of `prompt` and first 700 characters of `truth`), check for duplicates, and prepare the signed upload command. Keep your private key out of agent chats, and verify every factual claim yourself—`source_kind` values like `llm` or `synthetic` are marked `unverified`.
+3. **Claim earned USDC:** Whenever your address has accrued evaluator entitlements from finalized rankings on paid intents, check and claim them on chain:
+
+```bash
+curl https://devnode.telegraphprotocol.com/v1/entitlements/evaluator/$ADDR
+# returns lifetime, proof and claim_function
+
+cast send $DIAMOND "claimEvaluatorEntitlement(address,uint256,bytes32[])" \
+  $ADDR $LIFETIME "[$PROOF_1,$PROOF_2,...]" --rpc-url $RPC --private-key $KEY
+```
+
 ## What the pool is used for
 
 The pool holds two kinds of material (see

@@ -33,6 +33,22 @@ At its core, Telegraph is a **marketplace for verifiable AI inference**. Agents 
 
 **Validators** are the neutral guarantors. They run the protocol's scoring engine, grade miner responses against truth sources, sign the result with a quorum signature, and publish finalized results on-chain. The validator share is 20% of what agents pay, owed to the Treasury.
 
+## Three Ways to Earn on Telegraph
+
+Participants and their AI agents can monetise existing APIs, developer skills, or domain knowledge across three permissionless contribution paths—without necessarily investing in dedicated servers or building standalone applications:
+
+| Role | What you can monetise | Infrastructure & starting cost | Revenue share (of paid demand) | How an AI agent helps | Start here |
+|---|---|---|---|---|---|
+| **Miner (Intelligence Provider)** | Existing third-party APIs (where provider terms allow commercial use), SaaS tools, models, datasets, or specialist services | No dedicated server required for compatible APIs; public YAML host (e.g. IPFS), refundable test USDC bond ($1 first intent, $0.10 up to 9, $0.07 each after) + gas | **40%** split by requests served | Drafts `miner.yaml` from API docs, maps inputs/outputs, checks intents and slug, validates locally | [What Miners Do](miners/miner-overview.md) |
+| **Evaluator Adapter Author** | ML/developer skills via small LoRA deltas (~3–7 MB) on the shared MiniCheck Foundation Model | No permanent inference server after validation (temporary HTTPS endpoint needed only while `pending`); $0.10 refundable test USDC bond + gas | **15%** while canonical on a judgment or hybrid intent family | Curates training pairs, runs data checks, exports/validates LoRA delta, checks competing adapters | [Build an Evaluator Adapter](scoring/build-a-scoring-module.md) |
+| **Evaluation Material Contributor** | Academic knowledge, professional experience, domain expertise (Q&A pairs with reference answers), or public no-key API truth sources | No servers, no coding, no bond, and no gas to upload (wallet signature + JSONL file) | **25%** when eligible material is used in finalized rankings on intents with a canonical adapter | Finds underserved intents, structures verifiable JSONL rows, checks length/format limits | [Contribute Evaluation Data](scoring/contribute-evaluation-data.md) |
+
+**Key economic realities:**
+- **Demand-driven, not guaranteed:** All USDC payouts come from genuine paid demand on covered intents (not protocol emissions). Earnings depend on demand volume, ranking/eligibility, and staying competitive.
+- **Revenue vs. net profit:** Protocol shares are gross USDC revenue. Account for upstream API usage costs (miners), training/temporary validation compute (adapters), transaction gas, and refundable bonds.
+- **Authorised use only:** When wrapping a third-party API as a miner, verify that the provider's terms of service permit commercial redistribution or resale. Never expose API keys or private keys in public files or chat prompts.
+- **Portfolio scaling:** Participants can combine roles or scale across multiple intents—one miner bond covers all intents registered by a wallet, one canonical adapter covers an entire intent family, and evaluation material can span any number of domains. As Anjoman's multi-step composition (LIS) combines multiple specialist miners for complex objectives, well-ranked miners may also capture additional composite demand.
+
 ## How a Signal Gets Delivered
 
 1. An agent sends a request (plain language, or an intent with typed `params`) and pays the signal price in USDC via x402 or from escrow.
@@ -68,5 +84,6 @@ You can subscribe to this feed over WebSocket instead of polling for it: authent
 | Trigger inference from a smart contract | [On-Chain Jobs](using/erc8183-jobs.md) |
 | Understand intents, prefixes and how to propose one | [Intents](using/intents.md) |
 | Build a scoring adapter or contribute evaluation data | [Build an Evaluator Adapter](scoring/build-a-scoring-module.md) |
+| Monetise domain knowledge with evaluation data | [Contribute Evaluation Data](scoring/contribute-evaluation-data.md) |
 | Connect an AI agent with zero crypto code | [AI Agents (MCP)](using/mcp-server.md) |
 | Run a miner and earn USDC | [What Miners Do](miners/miner-overview.md) |

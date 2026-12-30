@@ -46,10 +46,12 @@ The amount a miner earns per request depends on their declared floor price and t
 **Requirements:**
 - A small bond in test USDC: $1 for the first intent, $0.10 for each further intent up to 9, then $0.07 each, across all your registrations. It is returned when you deregister.
 - A hosted YAML configuration describing your capabilities.
-- An operational API endpoint compatible with the declared Intents.
+- An operational API endpoint compatible with the declared Intents — you can wrap existing third-party APIs or SaaS capabilities (where provider terms permit commercial use) without operating dedicated servers.
 - A fee address (EVM wallet) to receive USDC payouts.
 
-For the full setup guide, see [Registering as a Miner](../miners/miner-registration.md).
+**AI assistance & scaling:** An AI agent can draft `miner.yaml` from existing API docs and target intent schemas (`GET /engine/v1/intents/{intent}`), check underserved intents (`miner_count: 0`), and run local validation checks (keep API keys and private keys out of chats). Because one wallet shares a single bond across all its intents, you can scale into a portfolio of miners across multiple services and intents.
+
+For the full setup guide, see [What Miners Do](../miners/miner-overview.md) and [Registering as a Miner](../miners/miner-registration.md).
 
 ---
 
@@ -90,12 +92,11 @@ Evaluators build the layer that scores miners. Adapter authors build the evaluat
 - Upload evaluation material (question + reference answer + better answer + worse answer) for an intent, signed with their wallet. See [Contribute Evaluation Data](../scoring/contribute-evaluation-data.md).
 
 **How Evaluators earn:**
-Evaluators share **40% of what agents pay**, in USDC. It is split per intent by its paid demand: 15% of the total to the Canonical adapter that ranks it, 25% to the contributors whose material it used. A share with no owner goes to the Treasury.
+Evaluators share **40% of what agents pay**, in USDC. It is split per intent by its paid demand: 15% of the total to the Canonical adapter that ranks it, 25% to the contributors whose evaluation material was used in the finalized ranking rounds. A share with no owner (including intents with no canonical adapter) goes to the Treasury. Both adapter authors and material contributors claim accumulated USDC via `GET /v1/entitlements/evaluator/$ADDRESS` and `claimEvaluatorEntitlement`. Earnings depend on actual paid demand and ongoing eligibility—they are not guaranteed.
 
-**Requirements:**
-- A $0.10 test USDC bond per adapter registration (uploading material needs only a signature).
-- A delta package for the validators' Foundation Model, which runs within the protocol sandbox (no filesystem access, no network).
-- A hosted runnable endpoint (`wasmRunnableUrl`) that runs the registered module; the node checks a candidate there before downloading it.
+**Requirements & accessibility:**
+- **Adapter authors:** A refundable $0.10 test USDC bond per adapter registration plus gas; a small LoRA delta package (~3–7 MB) for the shared Foundation Model (no need to train or permanently host a base model); and a hosted runnable endpoint (`wasmRunnableUrl`) only while registration is `pending` validation (once canonical, validators execute the delta directly). One adapter on a family prefix covers all its child intents.
+- **Material contributors:** No coding, no servers, no bond, and no gas to upload—only an EVM wallet signature and verifiable JSONL material (or public no-key truth sources). Students, researchers, and domain specialists can use AI agents to discover intents, format rows, and validate constraints before signing, and build portfolios across multiple domains.
 
 ---
 

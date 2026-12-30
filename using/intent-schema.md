@@ -23,6 +23,9 @@ curl -s "$NODE/engine/v1/intents" | jq '.intents[] | {
 Pick a canonical intent with a `miner_count` above zero. Copy its
 `intent_name` exactly: names are case-sensitive.
 
+> [!TIP]
+> **Looking to earn as a contributor?** Canonical intents with `miner_count: 0` (or very few miners) represent underserved capabilities where new miners face little or no competition—see [What Miners Do](../miners/miner-overview.md#discovering-underserved-demand-and-scaling-a-portfolio). For judgment and hybrid intents, you can also inspect evaluation pool coverage (`GET /api/evalpool/status?intent_id=<INTENT>`) to find opportunities for [evaluation material](../scoring/contribute-evaluation-data.md) or [evaluator adapters](../scoring/build-a-scoring-module.md).
+
 ## Read one intent's schema
 
 ```bash

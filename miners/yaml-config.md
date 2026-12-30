@@ -71,6 +71,16 @@ semantics:
 
 `description` and `intents` are on the endpoint because they are required. A YAML without them is refused at registration. `params` is not required, but it is what stops the node guessing your field names, so treat it as part of the minimum in practice.
 
+## Using an AI Agent to Write Your `miner.yaml`
+
+If you already have access to a third-party API (whose terms allow commercial use) or your own endpoint, you do not have to write `miner.yaml` by hand. Give your AI agent:
+
+1. **The API's endpoint documentation** (URL, HTTP method, auth style, parameters, and a sample JSON response—without your actual API key).
+2. **The target intent schema** from `GET https://devnode.telegraphprotocol.com/engine/v1/intents/{INTENT}` (which lists `request.params` and `response.fields`).
+3. **This YAML specification**, asking it to generate a valid `miner.yaml` with `params`, `intent_mapping`, `limitations` (e.g., `property: rate` matching your API quota), and `errors` (`status_path` if the API returns errors inside HTTP 200).
+
+Your agent can then run the free local checks in [Check it yourself](#check-it-yourself) (`js-yaml`, `isCanonicalIntent`, slug availability, and a sample `curl` against the upstream API). Keep your API key and wallet private key out of agent chats; install the API key yourself after registration via [anjoman.ai/dashboard/earn](https://anjoman.ai/dashboard/earn) or the signed challenge flow in [Installing or rotating your API key](miner-registration.md#installing-or-rotating-your-api-key).
+
 ## Field Reference
 
 ### Top-Level Fields
