@@ -39,6 +39,33 @@ The owner sets the split; read it with `protocolParams()`. A share with no owner
 3. A later epoch commits each miner's lifetime USDC on chain.
 4. The miner claims it with `claimMinerEntitlement`. It is paid in USDC to the miner's payout address (see [Getting paid](../miners/miner-overview.md#getting-paid)). There is no swap.
 
+## How Evaluators Earn: Adapter and Material Entitlements
+
+Evaluators share a default configurable **40% of paid USDC demand** per intent—split by default into **15% of total revenue** to the canonical evaluator adapter's `feeAddress` and **25% of total revenue** to the evaluation material contributors whose cases were used in the finalized ranking rounds that governed that paid demand, weighted by unique cases used per contributor per round. Read the live on-chain splits from the Diamond via `protocolParams()` and `adapterBps()` (default `3750` = 37.5% of evaluators' 40%, i.e. 15% of total revenue).
+
+**Eligibility conditions:**
+- Payouts come only from genuine paid demand on the intent (not protocol emissions or Daemon internal asks), and testnet participation (`devnode.telegraphprotocol.com` / Sepolia test USDC) does not generate real USDC income; real USDC earnings apply on production/mainnet deployments.
+- The intent (or its parent family) must have an active canonical evaluator adapter; if no canonical adapter covers the intent, its evaluator share goes to the Treasury. Because **deterministic intents take no evaluator adapter**, deterministic truth sources do not currently qualify for the 25% evaluation material allocation.
+- Evaluation material requires at least 3 distinct contributors (`min_submitters`) in the intent's pool and admitted/eligible rows consumed in finalized ranking rounds.
+
+Both adapter authors and evaluation material contributors read and claim accumulated USDC from the evaluator entitlement tree:
+
+```bash
+curl https://devnode.telegraphprotocol.com/v1/entitlements/evaluator/$ADDRESS
+# returns lifetime, proof and claim_function
+
+cast send $DIAMOND "claimEvaluatorEntitlement(address,uint256,bytes32[])" \
+  $ADDRESS $LIFETIME "[$PROOF_1,$PROOF_2,...]" --rpc-url $RPC --private-key $KEY
+```
+
+## Revenue, Upfront Capital vs. Operating Expenses
+
+The default configurable shares above (40% miners, 15% canonical adapter, 25% evaluation material) represent **gross USDC revenue** from paid marketplace demand, not guaranteed income or net profit. Distinguish **refundable bonds** (upfront capital returned on deregistration) from **operating expenses**:
+
+- **Miners:** Upfront capital is the refundable bond ($1 first intent, $0.10 up to 9, $0.07 each after; test USDC on testnet). Operating expenses include upstream API usage costs—covering **both paid consumer requests and non-billed protocol calls** (initial registration validation, ~hourly spot checks, and epoch scoring)—plus transaction gas and any hosting you maintain.
+- **Evaluator adapter authors:** Upfront capital is the refundable $0.10 bond (test USDC on testnet). Operating expenses include training compute, temporary HTTPS hosting during `pending` validation (no permanent server is needed once canonical), and transaction gas.
+- **Evaluation material contributors:** Zero upfront bond and zero upload gas; gas applies only when claiming earned USDC.
+
 ## Signal Pricing: Floor + Demand Multiplier
 
 Every miner sets a minimum signal price (`min_price_usdc`) when they register — the lowest amount an agent can pay per request. A miner changes it with `updateMiner` (see [Updating your miner](../miners/miner-registration.md#updating-your-miner)).

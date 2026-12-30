@@ -57,6 +57,33 @@ serves is not scored, and its miners keep their previous ranking.
 > `MiniLM rank_answer scoring modules are retired and are no longer accepted: …`.
 > Build an Evaluator adapter instead.
 
+## Earning Potential, Infrastructure and AI-Assisted Workflow
+
+Developers can build and contribute Evaluator adapters without training a base model from scratch or operating permanent inference servers:
+
+- **Potential recurring passive income (default 15% of paid demand):** While your adapter is the canonical module for a judgment or hybrid intent family, your `feeAddress` accrues the adapter share of paid USDC demand across every child intent it covers—**15% of total revenue by default** (out of evaluators' 40% share, configurable on chain via `protocolParams()` and `adapterBps()`). This creates potential recurring passive income beyond initial development, contingent on genuine paid demand, eligibility, and remaining canonical (not guaranteed; a challenger that beats your adapter by at least 2 pairs on a hidden sample can supersede it).
+- **No permanent model hosting:** You train only a small safetensors LoRA delta (~3–7 MB) on top of the shared MiniCheck Foundation Model using the open-source [`telegraph-wasm-baseline`](https://github.com/telegraphprotocol/telegraph-wasm-baseline) kit. You only need to host the runnable endpoint (`adapterexec`) behind HTTPS **while registration is `pending`** validation (typically up to ~3.5 hours on testnet once evaluation material is ready). Once `active` (canonical), validators execute your downloaded delta directly inside their own sandbox—with zero ongoing inference server cost to you.
+- **Upfront capital vs. operating expenses (and testnet vs. production):** Registering requires a refundable **$0.10 bond** (upfront capital returned in full on deregistration; paid in test USDC on testnet) plus operating expenses for training compute, temporary validation hosting, and transaction gas. Note that `devnode.telegraphprotocol.com`, test USDC bonds, and testnet timings are for onboarding and testing—testnet participation does not generate real USDC income; real USDC earnings apply on production/mainnet deployments.
+- **Portfolio scaling:** One canonical adapter registered on a parent prefix (for example `CODE_REVIEW`) automatically covers every child intent under it. Developers can build portfolios of adapters across multiple judgment and hybrid families.
+
+### Shortest path with an AI agent
+
+```text
+Pick judgment/hybrid family → Inspect current champion & pool → Prepare training pairs → Train & export LoRA delta → Validate locally → Serve temporarily & register → Claim USDC while canonical
+```
+
+1. **Discover opportunities:** Check intent classes (`GET /engine/v1/intents/<intent>` for `judgment` or `hybrid`), inspect who currently holds a prefix (`GET /api/wasm?intent=<PREFIX>` — `champion: null` means you compete only against the bare Foundation Model), and verify pool readiness (`GET /api/evalpool/status?intent_id=<INTENT>`).
+2. **Use your AI agent:** An AI agent can help discover uncovered prefixes, prepare and clean preference pairs (`prompt`, `truth`, `chosen`, `rejected`), run `--check-data`, execute the training/export/validation pipeline in [Train an Evaluator Adapter](train-a-scoring-adapter.md), and diagnose any rejection reason. Keep private keys out of agent chats.
+3. **Claim earned USDC:** Once canonical on an intent with paid demand, read your lifetime entitlement and claim on chain:
+
+```bash
+curl https://devnode.telegraphprotocol.com/v1/entitlements/evaluator/$WASM_FEE_ADDRESS
+# returns lifetime, proof and claim_function
+
+cast send $DIAMOND "claimEvaluatorEntitlement(address,uint256,bytes32[])" \
+  $WASM_FEE_ADDRESS $LIFETIME "[$PROOF_1,$PROOF_2,...]" --rpc-url $RPC --private-key $KEY
+```
+
 ## What environment does it run in?
 
 An Evaluator adapter brings no code at all. Its deltas are fed to the node's own

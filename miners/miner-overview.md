@@ -8,6 +8,28 @@ Miners are the supply side of the Telegraph protocol. They expose AI capabilitie
 
 Telegraph started by integrating Bittensor subnets, which is why you'll still see `subnet` in some slugs and API fields. That naming is historical: today a **miner** is any provider integrated via YAML, subnet or not. Becoming one doesn't require permission, a whitelist, or a relationship with the Telegraph team. The only stake is a small bond in test USDC ($1 for the first intent), returned when you deregister. Anyone with an AI API can register.
 
+## What You Can Monetise — Without Operating Dedicated Servers
+
+You do not need to train a custom model, build a standalone application, or acquire customers independently to earn as a miner. Through a declarative `miner.yaml` file, you can commercialise:
+
+- **Existing third-party APIs and SaaS capabilities** (subject to the upstream provider's terms of service permitting commercial use or resale), including permitted API cost arbitrage when your Telegraph payout exceeds upstream per-call cost.
+- **Specialist models, datasets, and domain tools** you already operate or subscribe to.
+- **A portfolio of miners across multiple intents and services**, competing for paid demand across underserved or high-volume categories without running dedicated server infrastructure for compatible APIs.
+
+Telegraph routes marketplace demand to eligible, ranked miners directly. As [Anjoman](https://anjoman.ai) combines specialist capabilities across multi-step workflows (LIS composition), well-ranked miners can also benefit from composite demand they did not need to market for directly.
+
+## Shortest Path: From Existing API to Paid Demand
+
+```text
+Existing API access & docs → AI-assisted miner.yaml → Sandbox validation → On-chain registration & API key install → Automated validation → Epoch ranking & paid demand
+```
+
+| Who | What they handle |
+|---|---|
+| **You** | Provide authorised API access and documentation, confirm commercial usage rights, fund the refundable test USDC bond + gas, set your floor price (`min_price_usdc`), and sign registration and API key installation with your wallet. |
+| **Your AI agent** | Reads your API docs and the target intent schema (`GET /engine/v1/intents/{intent}`), drafts `miner.yaml` (endpoints, `params`, `intent_mapping`, rate/quota `limitations`, `errors`), checks intent canonical status and slug availability, and runs local curl/YAML tests. Never paste API keys or private keys into agent chats. |
+| **Telegraph** | Hosts no-code request translation and response shaping from your YAML, stores your API key securely bound to your wallet, runs validation and epoch scoring, routes paid demand, settles USDC on chain, and tracks claimable entitlements. |
+
 ## How Miners Earn
 
 Miners earn exclusively from demand — not from protocol emissions.
@@ -58,6 +80,33 @@ The actual price an agent pays may be higher based on how much demand exists for
 | 1,000,000+ | 10.0× |
 
 A miner charging $0.01 floor handling an Intent with 5,000 daily requests charges $0.015 per call. At 500 requests per day attributable to that miner, agents pay ~$7.50 a day and the miner's 40% is ~$3.00 in USDC.
+
+> [!NOTE]
+> **Gross revenue vs. net profit (and testnet vs. production).** The formula above is gross USDC revenue at the default configurable 40% miner share (read live via `protocolParams()`). Refundable bonds are upfront capital returned on deregistration, not an operating expense. Net profit equals your USDC share minus actual operating expenses: upstream API calls—including **both paid consumer requests and non-billed protocol calls** (initial validation of up to 5 questions per intent, ~hourly liveness spot checks, and periodic epoch scoring)—plus transaction gas and any hosting you maintain. Use `limitations` (`property: rate`) in your `miner.yaml` to cap upstream calls within your API quota or budget. Earnings depend on actual paid demand and ranking eligibility—they are not guaranteed. Note that `devnode.telegraphprotocol.com` and test USDC bonds are for testnet onboarding and testing; real USDC earnings apply on production/mainnet deployments.
+
+## Discovering Underserved Demand and Scaling a Portfolio
+
+Before registering, inspect the live catalog to find supply gaps, check competition, and verify whether unit economics are profitable:
+
+```bash
+NODE=https://devnode.telegraphprotocol.com
+
+# 1. Find canonical intents with zero or few miners (supply coverage)
+curl -s "$NODE/engine/v1/intents" | jq '[.intents[] | select(.canonical == true) | {intent_name, miner_count, description}] | sort_by(.miner_count)'
+
+# 2. Check current leaderboard scores for a target intent
+curl -s "$NODE/leaderboard/miners" | jq '.intents.FX_NOW_EUR'
+
+# 3. Check existing miners' floor prices (min_price_usdc)
+curl -s "$NODE/api/miners" | jq '[.miners[] | {slug, min_price_usdc, intents}]'
+
+# 4. Check actual paid demand (distinct from supply counts)
+curl -s "$NODE/api/stats/paid-demand"
+```
+
+- **Supply gap vs. verified paid demand:** Canonical intents with `miner_count: 0` identify an **underserved supply gap**, not proof of existing paid demand or profitability. `GET /engine/v1/intents` reports supply coverage only; check actual paid demand via `GET /api/stats/paid-demand`, inspect live signals and rankings on [Anjoman](https://anjoman.ai/dashboard/explore), verify the intent's schema (`GET /engine/v1/intents/{intent}`), and track your own settled entitlements via `GET /v1/entitlements/miner/$REGISTRATION_ID`.
+- **Commercial viability check:** Compare your expected payout (`min_price_usdc × demand_multiplier × 0.40`, with the minimum floor at $0.01) against your upstream per-call API cost—including non-billed validation, spot-check, and epoch-scoring calls—and confirm your upstream provider's terms permit commercial redistribution.
+- **Scaling across intents:** One wallet shares a single refundable bond (upfront capital, returned on deregistration) across all its miner registrations ($1 for the first intent, $0.10 each up to 9, $0.07 each after; test USDC on testnet). Adding more compatible intents or services scales incrementally rather than requiring a full new bond each time.
 
 ## How Routing Works
 

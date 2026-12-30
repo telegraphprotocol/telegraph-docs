@@ -33,6 +33,24 @@ At its core, Telegraph is a **marketplace for verifiable AI inference**. Agents 
 
 **Validators** are the neutral guarantors. They run the protocol's scoring engine, grade miner responses against truth sources, sign the result with a quorum signature, and publish finalized results on-chain. The validator share is 20% of what agents pay, owed to the Treasury.
 
+## Three Ways to Earn on Telegraph
+
+Participants and their AI agents can monetise existing APIs, developer skills, or domain knowledge across three permissionless contribution paths—without necessarily investing in dedicated servers or building standalone applications:
+
+| Role | What you can monetise | Infrastructure & upfront capital | Default revenue share (of paid demand) | How an AI agent helps | Start here |
+|---|---|---|---|---|---|
+| **Miner (Intelligence Provider)** | Existing third-party APIs (where provider terms allow commercial use), SaaS tools, models, datasets, or specialist services | No dedicated server required for compatible APIs; public YAML host (e.g. IPFS), refundable bond ($1 first intent, $0.10 up to 9, $0.07 each after; test USDC on testnet) + gas | **40%** split by requests served | Drafts `miner.yaml` from API docs, maps inputs/outputs, checks intents and slug, validates locally | [What Miners Do](miners/miner-overview.md) |
+| **Evaluator Adapter Author** | ML/developer skills via small LoRA deltas (~3–7 MB) on the shared MiniCheck Foundation Model | No permanent inference server after validation (temporary HTTPS endpoint needed only while `pending`); refundable $0.10 bond (test USDC on testnet) + gas | **15%** (potential recurring passive income while canonical on a judgment or hybrid intent family) | Curates training pairs, runs data checks, exports/validates LoRA delta, checks competing adapters | [Build an Evaluator Adapter](scoring/build-a-scoring-module.md) |
+| **Evaluation Material Contributor** | Academic knowledge, professional experience, domain expertise (Q&A pairs with reference answers), or public no-key API truth sources | No servers, no coding, no bond, and no gas to upload (wallet signature + JSONL file) | **25%** (potential recurring passive income on judgment/hybrid intents with an active canonical adapter; deterministic truth sources do not currently qualify) | Finds underserved intents, structures verifiable JSONL rows, checks length/format limits | [Contribute Evaluation Data](scoring/contribute-evaluation-data.md) |
+
+**Key economic realities:**
+- **Configurable on-chain splits:** The 40% / 15% / 25% shares above are the default on-chain configurable parameters (readable live from the Diamond via `protocolParams()` and `adapterBps()`).
+- **Testnet vs. production:** Examples, `devnode.telegraphprotocol.com`, and test USDC bonds in these docs are for **testnet onboarding and testing**—testnet participation does not generate real USDC income. Real USDC earnings apply on production/mainnet deployments.
+- **Demand-driven, not guaranteed:** All USDC payouts come from genuine paid demand on covered intents (not protocol emissions). Earnings depend on demand volume, ranking/eligibility, and staying competitive.
+- **Revenue, upfront capital vs. operating expenses:** Protocol shares are gross USDC revenue. Refundable bonds are upfront capital returned on deregistration; actual operating expenses include upstream API calls (both paid requests and protocol validation/scoring/spot-check calls for miners), training/temporary validation compute (adapters), and transaction gas.
+- **Authorised use only:** When wrapping a third-party API as a miner, verify that the provider's terms of service permit commercial redistribution or resale. Never expose API keys or private keys in public files or chat prompts.
+- **Portfolio scaling:** Participants can combine roles or scale across multiple intents—one miner bond covers all intents registered by a wallet, one canonical adapter covers an entire intent family, and evaluation material can span any number of domains. As Anjoman's multi-step composition (LIS) combines multiple specialist miners for complex objectives, well-ranked miners may also capture additional composite demand.
+
 ## How a Signal Gets Delivered
 
 1. An agent sends a request (plain language, or an intent with typed `params`) and pays the signal price in USDC via x402 or from escrow.
@@ -68,5 +86,6 @@ You can subscribe to this feed over WebSocket instead of polling for it: authent
 | Trigger inference from a smart contract | [On-Chain Jobs](using/erc8183-jobs.md) |
 | Understand intents, prefixes and how to propose one | [Intents](using/intents.md) |
 | Build a scoring adapter or contribute evaluation data | [Build an Evaluator Adapter](scoring/build-a-scoring-module.md) |
+| Monetise domain knowledge with evaluation data | [Contribute Evaluation Data](scoring/contribute-evaluation-data.md) |
 | Connect an AI agent with zero crypto code | [AI Agents (MCP)](using/mcp-server.md) |
 | Run a miner and earn USDC | [What Miners Do](miners/miner-overview.md) |
