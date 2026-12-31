@@ -347,15 +347,18 @@ A rejected row is kept with its reason, never deleted. There is no manual
 review: fix the question as the suggested fix says and upload it again. A
 changed question is a new row and is checked afresh. The same text is a
 duplicate. A new version of the check re-reads the material. Your `/mine`
-status shows the state and `reason_code` of each of your rows, and the upload
-response carries a `material_check` object with one error per rejected row.
+status shows the state of each of your rows and, for a rejected row, its
+`reason_code`, `problem` and `suggested_fix`. The upload response carries a
+`material_check` object with one error per rejected row.
 
 #### Material check error codes
 
 Each rejected row in the upload response's `material_check.errors` is
 `{"row", "code", "problem", "suggested_fix"}`. `problem` is what the check found
 in your question, and `suggested_fix` says what to change. The row's
-`reason_code` is the same `code`.
+`reason_code` is the same `code`. Your `/mine` status gives the same three
+fields for a rejected row, also when the row was checked after the upload or
+rejected earlier, so you can read what to fix there.
 
 | `code` | When | What to do |
 |---|---|---|
@@ -538,7 +541,8 @@ older snapshot.
 
 ## Checking your rows
 
-Your rows, newest first, with state and reason. No content is returned.
+Your rows, newest first, with state and reason. A row the material check
+rejected also has its `problem` and `suggested_fix`. No content is returned.
 
 ```bash
 curl -s "https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?submitter=0xYourAddress&intent_id=CODE_REVIEW_GENERAL"
@@ -547,17 +551,26 @@ curl -s "https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?sub
 ```json
 {
   "submitter": "0xabc…",
-  "count": 2,
+  "count": 3,
   "rows": [
     { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "9a…", "case_id": "41…", "status": "eligible",
       "provenance_class": "attested", "quality_rules_version": "evalpool-quality-v2",
       "created_at": "…", "updated_at": "…" },
     { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "c0…", "case_id": "77…", "status": "rejected",
       "reason_code": "near_duplicate", "provenance_class": "unverified",
-      "created_at": "…", "updated_at": "…" }
+      "created_at": "…", "updated_at": "…" },
+    { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "5e…", "status": "rejected",
+      "reason_code": "input_missing",
+      "problem": "the question does not say which language the code is in",
+      "suggested_fix": "State the missing value in the question text (input: language).",
+      "provenance_class": "unverified", "created_at": "…", "updated_at": "…" }
   ]
 }
 ```
+
+`problem` and `suggested_fix` are the same text as in the upload response (see
+[Material check error codes](#material-check-error-codes)). A rejected row has
+none when another check rejected it (for example `near_duplicate`).
 
 `intent_id` is optional. `limit` (default 500, at most 5,000) and `offset` page
 through the list.
