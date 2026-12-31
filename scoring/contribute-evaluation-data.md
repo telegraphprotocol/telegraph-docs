@@ -69,8 +69,8 @@ least 3 different contributors** (`min_submitters` in the
 so no single contributor can dominate a test. Truth sources have the same
 minimum. An intent is scored against its truth sources only once they come from
 at least 3 different contributors.
-Rows the [material check](#the-material-check) holds for review or rejects do
-not count toward either minimum.
+Rows the [material check](#the-material-check) rejects do not count toward
+either minimum.
 
 Rows are never shown back. The endpoints on this page return counts, states and
 row identities, never row content.
@@ -232,7 +232,18 @@ There is no fee or bond for uploading.
   "rejected": 1,
   "errors": ["row 7: invalid JSON: …"],
   "curated": 118,
-  "state_counts": { "admitted": 110, "rejected": 3, "superseded": 2, "quarantine": 3 }
+  "state_counts": { "admitted": 110, "rejected": 3, "superseded": 2, "quarantine": 3 },
+  "material_check": {
+    "checked": 118, "complete": 110, "rejected": 8, "pending": 0,
+    "errors": [
+      {
+        "row": 7,
+        "code": "input_missing",
+        "problem": "The question does not say which city to check (input: city).",
+        "suggested_fix": "State the missing value in the question text (input: city)."
+      }
+    ]
+  }
 }
 ```
 
@@ -244,6 +255,7 @@ There is no fee or bond for uploading.
 | `rejected` | Rows refused before storage: over 64 KiB, invalid JSON, a NUL character, an `intent_id` that doesn't match, an unknown `label_kind`, an empty `prompt`, or an empty `truth` on a `preference_pair` row (`truth is required: the eval pool row format has changed …`). For truth sources: a `truth_source` row with no `source` or with `prompt`/`truth`/`chosen`/`rejected`, or a `source` field on any other kind of row. `errors` lists them (up to 50). |
 | `curated` | State changes made by the checks that ran right after the upload. |
 | `state_counts` | The whole intent's pool by state, after those checks. |
+| `material_check` | What the [material check](#the-material-check) did with the rows this upload stored. Present when the node has a hosted model. `rejected` rows are each listed in `errors` with the row's line number, an error `code`, the `problem` and a `suggested_fix`; `pending` rows have no verdict yet and are checked again shortly. |
 
 A `200` means the upload was read. Whether each row is good enough is decided
 per row: look the rows up afterwards.
@@ -287,7 +299,7 @@ and again at every epoch rollover.
 
 | State | Meaning |
 |---|---|
-| `quarantine` | Stored, not checked yet, or waiting because of a daily or pool-share limit (`reason_code: rate_limited`). Rows held by a limit are released automatically. With the [material check](#the-material-check) on, also a row waiting for its check, or held for review until a person decides. |
+| `quarantine` | Stored, not checked yet, or waiting because of a daily or pool-share limit (`reason_code: rate_limited`). Rows held by a limit are released automatically. With the [material check](#the-material-check) on, also a row waiting for its check, or rejected by it with an error code. |
 | `admitted` | Passed every check. It joins the pool at the next freeze (below). |
 | `eligible` | In a frozen snapshot of the pool. Only these rows are ever used. |
 | `rejected` | Failed a check. `reason_code` says which. |
@@ -310,9 +322,8 @@ Reason codes on `rejected` and held rows:
 | `schema_mismatch` | The intent's answer is a number, but `chosen` states none. |
 | `malformed_payload` | The stored row could not be read. |
 | `material_check_pending` / `material_completion_pending` | The [material check](#the-material-check) has no verdict yet, or is filling in something missing. Held, checked again shortly. |
-| `needs_review` | The material check could not make the question complete. Held and out of use until a person decides. |
-| `off_intent` | The question is entirely unrelated to the intent. Rejected. |
-| `review_declined` | A person declined the row after review. Rejected. |
+| `off_intent` and the other [material check error codes](#material-check-error-codes) | The material check rejected the question. The code says why. |
+| `review_declined` | A person declined the row before manual review was removed. Rejected. No new rows get this code. |
 | `source_unparseable` / `source_no_endpoint` / `source_url_rejected` / `source_auth_unsupported` / `source_too_large` | A truth source failed a check. See [What a truth source must pass](#what-a-truth-source-must-pass). |
 
 Truth sources skip the prompt and answer checks above. A truth source is a
@@ -324,20 +335,44 @@ On a node, every question is also read once to see whether it holds what a provi
 answer it and what the judge needs to evaluate the answer: the inputs, nothing
 contradicting itself, nothing the answer is given away by, and a subject that
 matches the intent. The check is a model's judgment and every claim it makes is
-verified by code, so a question can come out four ways:
+verified by code, so a question can come out three ways:
 
 | Outcome | What happens |
 |---|---|
 | **Complete** | The row passes into the pool as before. |
 | **Completed** | Something was missing that can be looked up for real, such as the coordinates, country code and timezone of a named place. The node looks it up, stores the value with its source and evidence, and passes the completed inputs to the miners' request builder. They are never written into your question text, and a value is never guessed. |
-| **Held for review** | Something is missing or contradictory and cannot be looked up. The row is kept with its reasons (`needs_review`), is not used, and waits for a person to approve it with the missing inputs or decline it. |
-| **Rejected** | The question is entirely unrelated to the intent, such as a restaurant tip uploaded to text classification. It is rejected as `off_intent`. A narrower task, a different angle on the same subject or a borderline fit is not rejected. |
+| **Rejected** | Something is missing or contradictory and cannot be looked up, the answer is given away, or the question is about a different subject than the intent (such as a restaurant tip uploaded to text classification). The row is rejected with an error code, a description of the problem and a suggested fix. A narrower task, a different angle on the same subject or a borderline fit is not rejected. |
 
-Only a person's decline and an off-intent finding reject a row. Everything else
-that the check cannot complete is held, never deleted. A new version of the
-check re-reads the material; a verdict a person decided is never replaced. Your
-`/mine` status shows the state of each of your rows, and the upload response
-carries a `material_check` count.
+A rejected row is kept with its reason, never deleted. There is no manual
+review: fix the question as the suggested fix says and upload it again. A
+changed question is a new row and is checked afresh. The same text is a
+duplicate. A new version of the check re-reads the material. Your `/mine`
+status shows the state of each of your rows and, for a rejected row, its
+`reason_code`, `problem` and `suggested_fix`. The upload response carries a
+`material_check` object with one error per rejected row.
+
+#### Material check error codes
+
+Each rejected row in the upload response's `material_check.errors` is
+`{"row", "code", "problem", "suggested_fix"}`. `problem` is what the check found
+in your question, and `suggested_fix` says what to change. The row's
+`reason_code` is the same `code`. Your `/mine` status gives the same three
+fields for a rejected row, also when the row was checked after the upload or
+rejected earlier, so you can read what to fix there.
+
+| `code` | When | What to do |
+|---|---|---|
+| `off_intent` | The question is about a different subject than the intent. | Submit it to the intent it belongs to (named when the check can tell), or rewrite it to be about what this intent describes. |
+| `wrong_answer_type` | The question is in the right subject but asks for a different kind of answer than the intent returns. | Rewrite it to ask for what the intent returns. The intent's description and example show it. |
+| `input_missing` | The question lacks a value the task needs, and it cannot be taken from the question or looked up. | State the missing value in the question text. The input is named. |
+| `input_invalid` | A value the question gives is not valid for the task. | Correct the value in the question text. The input is named. |
+| `input_unclear` | The check could not tell whether a value the task needs is there. | State the needed value explicitly and in plain words. |
+| `lookup_failed` | A needed value is not in the question and no lookup could supply it. | Write the value in the question text. |
+| `contradiction` | The question contradicts itself. | Remove or fix the parts that disagree. |
+| `resource_unreachable` | A link or file the question relies on could not be opened. | Fix the link, or put the content in the question text. |
+| `not_answerable` | The question cannot be answered as written. | Make it specific enough to have one clear answer. |
+| `answer_leaked` | The question gives away its own answer. | Remove the answer from the question text. |
+| `check_failed` | The check could not process the question (it failed on it three times while other checks passed). | Rewrite the question more simply and upload it again. |
 
 To get a question through at once, put into it everything a provider needs:
 the inputs the question refers to (the text to classify, the code to review,
@@ -506,7 +541,8 @@ older snapshot.
 
 ## Checking your rows
 
-Your rows, newest first, with state and reason. No content is returned.
+Your rows, newest first, with state and reason. A row the material check
+rejected also has its `problem` and `suggested_fix`. No content is returned.
 
 ```bash
 curl -s "https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?submitter=0xYourAddress&intent_id=CODE_REVIEW_GENERAL"
@@ -515,17 +551,26 @@ curl -s "https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?sub
 ```json
 {
   "submitter": "0xabc…",
-  "count": 2,
+  "count": 3,
   "rows": [
     { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "9a…", "case_id": "41…", "status": "eligible",
       "provenance_class": "attested", "quality_rules_version": "evalpool-quality-v2",
       "created_at": "…", "updated_at": "…" },
     { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "c0…", "case_id": "77…", "status": "rejected",
       "reason_code": "near_duplicate", "provenance_class": "unverified",
-      "created_at": "…", "updated_at": "…" }
+      "created_at": "…", "updated_at": "…" },
+    { "intent_id": "CODE_REVIEW_GENERAL", "row_hash": "5e…", "status": "rejected",
+      "reason_code": "input_missing",
+      "problem": "the question does not say which language the code is in",
+      "suggested_fix": "State the missing value in the question text (input: language).",
+      "provenance_class": "unverified", "created_at": "…", "updated_at": "…" }
   ]
 }
 ```
+
+`problem` and `suggested_fix` are the same text as in the upload response (see
+[Material check error codes](#material-check-error-codes)). A rejected row has
+none when another check rejected it (for example `near_duplicate`).
 
 `intent_id` is optional. `limit` (default 500, at most 5,000) and `offset` page
 through the list.
