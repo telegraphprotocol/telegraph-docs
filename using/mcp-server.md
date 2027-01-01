@@ -10,7 +10,7 @@ Your agent asks a question, the best-ranked miners answer, and your Anjoman acco
 
 **Repository:** `https://github.com/telegraphprotocol/telegraph-mcp`
 
-To try the server in Postman, open our collection and add your own API key:
+To try the server in Postman, open our collection. It has requests for both our hosted server (`https://mcp.telegraphprotocol.com/mcp`) and the local one; put your own API key in the `TELEGRAPH_API_KEY` variable.
 
 [![Run in Postman](https://run.pstmn.io/button.svg)](https://app.getpostman.com/run-collection/6b3761aaf679bb807262e3cf?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D6b3761aaf679bb807262e3cf%26entityType%3Dcollection%26workspaceId%3Dd87a5ddd-5e1c-4a98-bfee-ad2ba5e9e70a)
 
