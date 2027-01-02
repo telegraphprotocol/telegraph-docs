@@ -16,7 +16,7 @@ There is no login and no API key. Each request carries a short message signed by
 
 - The account the entries go to must have signed in to [anjoman.ai](https://anjoman.ai) with a wallet at least once. You name it by that wallet address.
 - The signing wallet must be the one that registered the miner or WASM, or that sent the eval-pool row. The server reads this live from the validator.
-- Season II Part 2 takes submissions from 17 December 2026, 00:00 UTC to 1 January 2027, 23:59 UTC. Outside that window every request is refused.
+- Season II Part 2 takes submissions from 17 December 2026, 00:00 UTC to 10 January 2027, 23:59 UTC. Outside that window every request is refused.
 
 ## The message
 
